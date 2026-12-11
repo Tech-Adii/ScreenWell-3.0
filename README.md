@@ -212,7 +212,7 @@ Minimize ScreenWell to keep tracking and reminders running. On Linux, closing th
 
 Open **Apple menu → About This Mac** to check your chip. Download and open the matching `.pkg`, then follow the Installer prompts. ScreenWell appears in **Applications**. [Apple Silicon installer](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.0.0/ScreenWell-3.0.0-mac-arm64.pkg) · [Intel installer](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.0.0/ScreenWell-3.0.0-mac-x64.pkg)
 
-Apple has yet to notarize these previews. macOS security settings may block them on some Macs, including managed devices. [Mac guide](MAC-README.md)
+Check the release notes for Apple notarization status. macOS security settings may block ad-hoc signed previews, including on managed devices. [Mac guide](MAC-README.md)
 ---
 
 ## 🛠️ Developer Guide & Toolchain

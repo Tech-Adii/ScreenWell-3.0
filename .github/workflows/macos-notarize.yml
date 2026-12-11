@@ -1,0 +1,173 @@
+name: Sign and notarize Mac installers
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag to rebuild for macOS
+        type: string
+        required: true
+        default: v3.0.0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notarize-mac-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  check-release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify the release and signing configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          CSC_INSTALLER_LINK: ${{ secrets.CSC_INSTALLER_LINK }}
+          CSC_INSTALLER_KEY_PASSWORD: ${{ secrets.CSC_INSTALLER_KEY_PASSWORD }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" |
+            jq -e '.draft == false and .immutable != true' > /dev/null
+          for secret in CSC_LINK CSC_KEY_PASSWORD CSC_INSTALLER_LINK CSC_INSTALLER_KEY_PASSWORD \
+            APPLE_API_KEY_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            if [[ -z "${!secret}" ]]; then
+              printf 'Missing repository Actions secret %s\n' "$secret" >&2
+              exit 1
+            fi
+          done
+
+  mac:
+    needs: check-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+          - runner: macos-26-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      SCREENWELL_MAC_ARCH: ${{ matrix.arch }}
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: test "$RELEASE_TAG" = "v$(node -p 'require("./package.json").version')"
+      - run: npm ci
+      - run: npm run assets
+      - run: npm test
+      - run: npm run build
+      - name: Sign the app, disk image and installer and obtain Apple notarization
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          CSC_INSTALLER_LINK: ${{ secrets.CSC_INSTALLER_LINK }}
+          CSC_INSTALLER_KEY_PASSWORD: ${{ secrets.CSC_INSTALLER_KEY_PASSWORD }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          APPLE_API_KEY=$(mktemp "$RUNNER_TEMP/screenwell-notary.XXXXXX")
+          export APPLE_API_KEY
+          trap 'rm -f "$APPLE_API_KEY"' EXIT
+          printf '%s' "$APPLE_API_KEY_BASE64" | base64 -D > "$APPLE_API_KEY"
+          unset APPLE_API_KEY_BASE64
+
+          # electron-builder notarizes and staples the app and PKG. Submit the signed DMG separately.
+          npx --no-install electron-builder --mac dmg zip pkg "--$SCREENWELL_MAC_ARCH" --publish never \
+            --config.forceCodeSigning=true --config.mac.hardenedRuntime=true --config.dmg.sign=true \
+            --config.pkg.isRelocatable=false --config.pkg.allowAnywhere=false \
+            --config.pkg.allowCurrentUserHome=false --config.pkg.allowRootDirectory=true
+          image="release/ScreenWell-${RELEASE_TAG#v}-mac-$SCREENWELL_MAC_ARCH.dmg"
+          xcrun notarytool submit "$image" --key "$APPLE_API_KEY" --key-id "$APPLE_API_KEY_ID" \
+            --issuer "$APPLE_API_ISSUER" --wait --timeout 20m --output-format json > "$RUNNER_TEMP/dmg-notary.json"
+          if ! jq -e '.status == "Accepted"' "$RUNNER_TEMP/dmg-notary.json" > /dev/null; then
+            request=$(jq -er .id "$RUNNER_TEMP/dmg-notary.json")
+            xcrun notarytool log "$request" --key "$APPLE_API_KEY" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER"
+            exit 1
+          fi
+          xcrun stapler staple "$image"
+      - name: Verify Gatekeeper, install and launch on the target architecture
+        run: |
+          set -euo pipefail
+          base="release/ScreenWell-${RELEASE_TAG#v}-mac-$SCREENWELL_MAC_ARCH"
+          node scripts/verify-mac.mjs "$SCREENWELL_MAC_ARCH"
+          codesign --verify --strict "$base.dmg"
+          pkgutil --check-signature "$base.pkg"
+          xcrun stapler validate "$base.dmg"
+          xcrun stapler validate "$base.pkg"
+          spctl --assess --type open --context context:primary-signature --verbose=4 "$base.dmg"
+          spctl --assess --type install --verbose=4 "$base.pkg"
+
+          mount_dir=$(mktemp -d "$RUNNER_TEMP/screenwell-dmg.XXXXXX")
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$base.dmg"
+          trap 'hdiutil detach "$mount_dir"' EXIT
+          codesign --verify --deep --strict "$mount_dir/ScreenWell.app"
+          xcrun stapler validate "$mount_dir/ScreenWell.app"
+          syspolicy_check distribution "$mount_dir/ScreenWell.app"
+          node scripts/mac-smoke.mjs "$SCREENWELL_MAC_ARCH" "$mount_dir/ScreenWell.app"
+
+          test ! -e /Applications/ScreenWell.app
+          sudo /usr/sbin/installer -pkg "$base.pkg" -target /
+          codesign --verify --deep --strict /Applications/ScreenWell.app
+          syspolicy_check distribution /Applications/ScreenWell.app
+          cmp "$mount_dir/ScreenWell.app/Contents/Resources/app.asar" /Applications/ScreenWell.app/Contents/Resources/app.asar
+          node scripts/smoke.mjs /Applications/ScreenWell.app/Contents/MacOS/ScreenWell
+          cd release
+          shasum -a 256 "$(basename "$base").dmg" "$(basename "$base").pkg" > "MAC-$SCREENWELL_MAC_ARCH.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notarized-mac-${{ matrix.arch }}
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            release/ScreenWell-*-mac-${{ matrix.arch }}.dmg
+            release/ScreenWell-*-mac-${{ matrix.arch }}.pkg
+            release/MAC-${{ matrix.arch }}.sha256
+
+  publish:
+    needs: mac
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: notarized-mac-*
+          merge-multiple: true
+          path: packages
+      - name: Replace the Mac downloads with verified notarized builds
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          cat MAC-arm64.sha256 MAC-x64.sha256 > MAC-SHA256SUMS.txt
+          sha256sum --check MAC-SHA256SUMS.txt
+          version="${RELEASE_TAG#v}"
+          gh release upload "$RELEASE_TAG" --clobber MAC-SHA256SUMS.txt \
+            "ScreenWell-$version-mac-arm64.dmg" "ScreenWell-$version-mac-arm64.pkg" \
+            "ScreenWell-$version-mac-x64.dmg" "ScreenWell-$version-mac-x64.pkg"
+
+          # Replace the preview notice generated by the release workflow.
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" --jq .body > release-notes.md
+          sed -i 's/The Mac builds are ad-hoc signed and have no Apple notarization\. Gatekeeper may block them on some MacBooks\./Both Mac builds are Developer ID signed, Apple-notarized, and verified on their native architectures./' release-notes.md
+          gh release edit "$RELEASE_TAG" --notes-file release-notes.md
