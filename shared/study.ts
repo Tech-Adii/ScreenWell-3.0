@@ -125,9 +125,12 @@ export function studySettings(
         cameraConsent: studyCameraAllowed(settings, session),
         baseline: session.config.posture ? session.calibration.baseline : null,
         blinkThreshold: session.config.blinks ? session.calibration.blinkThreshold : null,
-        distanceBaseline: session.config.distance
-          ? (session.calibration.distanceBaseline ?? null)
-          : null,
+        // Posture-only sessions may use the face calibration for face-based
+        // posture scoring; distance alerts stay gated by distance selection.
+        distanceBaseline:
+          session.config.distance || session.config.posture
+            ? (session.calibration.distanceBaseline ?? null)
+            : null,
         distanceHoldSeconds: 10,
         postureHoldSeconds: session.config.postureHoldSeconds,
       }
@@ -143,7 +146,9 @@ export function studyReady(session: StudySession): boolean {
   return (
     (!session.config.blinks || session.calibration.blinkThreshold !== null) &&
     (!session.config.distance || !!session.calibration.distanceBaseline) &&
-    (!session.config.posture || session.calibration.baseline !== null)
+    (!session.config.posture ||
+      session.calibration.baseline !== null ||
+      session.calibration.distanceBaseline !== null)
   );
 }
 export const studyHasCamera = (config: StudyConfig) =>

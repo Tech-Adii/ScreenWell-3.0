@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { DesktopDelivery, parseWindowsSetting } from '../../main/notifications';
-import { monitorReading, relativeDistance, MonitorPacket } from '../../shared/monitor';
+import { lightLevel, monitorReading, relativeDistance, MonitorPacket } from '../../shared/monitor';
 import { signalConfidence } from '../../vision/confidence';
 import { acquireCamera } from '../../vision/acquire';
 import { createStudy, actStudy } from '../../engine/study';
@@ -222,6 +222,13 @@ describe('fresh and scoped live readings', () => {
     expect(live.distanceRatio).toBeNull();
     expect(live.position).toBe('Posture check off');
   });
+  it('classifies light levels for the framing coach', () => {
+    expect(lightLevel(null)).toBe('unknown');
+    expect(lightLevel(undefined)).toBe('unknown');
+    expect(lightLevel(10)).toBe('dark');
+    expect(lightLevel(128)).toBe('good');
+    expect(lightLevel(250)).toBe('bright');
+  });
   it('describes inverse face scale without invented centimetres', () => {
     expect(relativeDistance(0.8)).toBe('25% farther than baseline');
     expect(relativeDistance(1)).toBe('Near your calibrated distance');
@@ -251,6 +258,27 @@ describe('fresh and scoped live readings', () => {
     s = actStudy(s, { type: 'without-camera' }, 1100);
     expect(s.config.distance).toBe(false);
   });
+  it('accepts face calibration for posture-only sessions', () => {
+    const s = createStudy(
+      { ...defaultStudyConfig, posture: true, cameraConsent: true },
+      'face-posture',
+      1000,
+    );
+    expect(studyReady(s)).toBe(false);
+    s.calibration.distanceBaseline = {
+      version: 2,
+      calibratedAt: 1000,
+      faceSize: 0.3,
+      eyeSpan: 0.2,
+      faceHeight: 0.4,
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+    };
+    expect(studyReady(s)).toBe(true);
+    expect(studySettings(defaults, s).distanceBaseline).not.toBeNull();
+    expect(studySettings(defaults, s).baseline).toBeNull();
+  });
 });
 describe('signal confidence is a transparent quality estimate', () => {
   const clear = {
@@ -267,6 +295,9 @@ describe('signal confidence is a transparent quality estimate', () => {
     expect(signalConfidence({ ...clear, lightMean: 10 })).toBeLessThan(20);
     expect(signalConfidence({ ...clear, facePixels: 30 })).toBe(20);
     expect(signalConfidence({ ...clear, yaw: 30 })).toBeLessThan(60);
+  });
+  it('withholds a percentage when light was not measured', () => {
+    expect(signalConfidence({ ...clear, lightMean: null, lightDetail: null })).toBeNull();
   });
   it('withholds a percentage for an unreliable view', () => {
     expect(signalConfidence({ ...clear, quality: 'no-face' })).toBeNull();

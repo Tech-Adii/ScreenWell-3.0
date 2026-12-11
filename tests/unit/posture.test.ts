@@ -10,7 +10,7 @@ import {
   scorePosture,
   Point,
 } from '../../vision/math';
-import { Dwell, PostureFilter, ProximityFilter } from '../../vision/posture';
+import { Dwell, FacePostureFilter, PostureFilter, ProximityFilter } from '../../vision/posture';
 import { VisionAlerts } from '../../engine/vision-alerts';
 import { defaults } from '../../shared/defaults';
 import { act, createEngine } from '../../engine/scheduler';
@@ -224,6 +224,41 @@ describe('posture reliability', () => {
       p.update({ ...baseline, worldSpace: false, headOffset: -2 }, baseline, t);
     expect(p.update(baseline, baseline, 1000).issues).not.toContain('forward head');
   });
+  it('resets smoothing when timestamps move backwards instead of blending stale frames', () => {
+    const filter = new PostureFilter();
+    filter.update({ ...baseline, tilt: 6 }, baseline, 100);
+    for (let t = 250; t < 2250; t += 150) filter.update({ ...baseline, tilt: 15 }, baseline, t);
+    expect(filter.update({ ...baseline, tilt: 15 }, baseline, 2250).score).toBeLessThan(100);
+    expect(filter.update(baseline, baseline, 1000).score).toBe(100);
+  });
+  it('combines near-threshold correlated signs of one slouch', () => {
+    const reference = { ...baseline };
+    // Neck and pitch each reach only 0.9 of their thresholds on their own.
+    expect(scorePosture({ ...reference, neckLength: 0.401 }, reference).score).toBe(100);
+    const combined = scorePosture({ ...reference, neckLength: 0.401, headPitch: 19.8 }, reference);
+    expect(combined.score).toBeLessThan(80);
+    expect(combined.issues.length).toBeGreaterThan(0);
+  });
+  it('holds the last reading across a brief interruption, then drops it', () => {
+    const p = new PostureFilter();
+    p.update({ ...baseline, tilt: 6 }, baseline, 100);
+    let held = p.update({ ...baseline, tilt: 15 }, baseline, 250);
+    for (let t = 400; t < 2250; t += 150) held = p.update({ ...baseline, tilt: 15 }, baseline, t);
+    held = p.update({ ...baseline, tilt: 15 }, baseline, 2250);
+    expect(held.score).toBeLessThan(100);
+    expect(p.update(null, baseline, 2650).score).toBe(held.score);
+    expect(p.update(null, baseline, 3200).score).toBeNull();
+  });
+  it('scores a slouch from face angles alone and holds briefly', () => {
+    const filter = new FacePostureFilter();
+    const slouched = { ...face, pitch: 30, roll: 12 };
+    let result = filter.update(slouched, distance, 0);
+    for (let t = 150; t <= 1500; t += 150) result = filter.update(slouched, distance, t);
+    expect(result.issues).toContain('head angle');
+    expect(result.score).toBeLessThan(80);
+    expect(filter.update(null, distance, 1900).score).toBe(result.score);
+    expect(filter.update(null, distance, 2600).score).toBeNull();
+  });
   it('smooths threshold jitter and drops missing observations', () => {
     const p = new PostureFilter();
     let switches = 0,
@@ -286,6 +321,23 @@ describe('sustained proximity alerts', () => {
       soft: true,
     };
     expect(act(e, settings, 'snooze5', 1000).state.visionSnoozeUntil?.posture).toBe(301000);
+  });
+  it('alerts on face-only posture evidence without a pose baseline', () => {
+    const alerts = new VisionAlerts();
+    const config = { ...settings, baseline: null, postureHoldSeconds: 5 };
+    for (let t = 0; t < 5000; t += 1000)
+      expect(
+        alerts.observe(
+          sample({ posture: 70, distanceState: 'comfortable' }),
+          config,
+          t,
+          true,
+          false,
+        ),
+      ).toBeNull();
+    expect(
+      alerts.observe(sample({ posture: 70, distanceState: 'comfortable' }), config, 5000, true, false),
+    ).toBe('posture');
   });
   it('never produces a distance alert before a personal distance calibration', () => {
     const a = new VisionAlerts();

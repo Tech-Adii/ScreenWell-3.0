@@ -94,6 +94,17 @@ export function useAppearance(settings: Settings, animateWhenVisible = false) {
     };
   }, [animateWhenVisible]);
 }
+export function useSystemDark() {
+  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
+  useEffect(() => {
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const update = () => setDark(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return dark;
+}
 export function useSystemReducedMotion() {
   const [reduced, setReduced] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,

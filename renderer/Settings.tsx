@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Settings as SettingsType } from '../shared/types';
 import { playReminderSound } from './reminderSound';
 import { Toggle } from './components';
@@ -19,6 +19,25 @@ export default function Settings({
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const voices = useOfflineVoices('en');
+  // Follow external changes (for example the header theme toggle) for fields the
+  // user has not edited in this draft, instead of saving stale values over them.
+  const previousSettings = useRef(settings);
+  useEffect(() => {
+    const previous = previousSettings.current;
+    if (previous === settings) return;
+    previousSettings.current = settings;
+    set((draft) => {
+      const merged: Record<string, unknown> = { ...draft };
+      let changed = false;
+      (Object.keys(settings) as (keyof SettingsType)[]).forEach((key) => {
+        if (draft[key] === previous[key] && settings[key] !== previous[key]) {
+          merged[key] = settings[key];
+          changed = true;
+        }
+      });
+      return changed ? (merged as unknown as SettingsType) : draft;
+    });
+  }, [settings]);
   useEffect(() => () => stopSpeech(), []);
   useEffect(() => {
     if (!s.voice) stopSpeech();
@@ -29,7 +48,15 @@ export default function Settings({
     try {
       const keys = appearanceOnly
         ? appearanceKeys
-        : ([...appearanceKeys, 'startAtLogin', 'sound', 'voice', 'voiceURI', 'autoDelay'] as const);
+        : ([
+            ...appearanceKeys,
+            'startAtLogin',
+            'sound',
+            'voice',
+            'voiceURI',
+            'autoDelay',
+            'idlePause',
+          ] as const);
       const changes = Object.fromEntries(keys.map((key) => [key, s[key]]));
       await save({ ...settings, ...changes });
       setStatus(appearanceOnly ? 'Your colours and motion are ready.' : 'Preferences saved.');
@@ -152,6 +179,12 @@ export default function Settings({
             description="Hold reminders briefly while you type in ScreenWell."
             checked={s.autoDelay}
             onChange={(v) => update('autoDelay', v)}
+          />
+          <Toggle
+            label="Pause timers when I'm away"
+            description="Uses your computer's idle time to pause study sessions and hold reminders until you return. Rest steps can earn away credit with no camera."
+            checked={s.idlePause}
+            onChange={(v) => update('idlePause', v)}
           />
           <p className="muted small-print">
             ScreenWell does not monitor other apps or your keystrokes.

@@ -11,6 +11,7 @@ import {
   screen,
   nativeTheme,
   Notification,
+  powerMonitor,
 } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -47,6 +48,7 @@ import {
   studyBreakChoices,
 } from '../shared/break-stories';
 import { monitorReading, MonitorPacket } from '../shared/monitor';
+import { idleRestCreditSeconds, isAway, minIdleRestCreditSeconds } from '../engine/idle';
 import { DesktopDelivery, readWindowsNotificationSetting } from './notifications';
 import { createTaskbarCountdown } from './taskbar';
 
@@ -90,8 +92,12 @@ let blockedRequests = 0;
 let state: Snapshot;
 let popup: BrowserWindow | null = null;
 let popupReady: Promise<void> | null = null;
+let coach: BrowserWindow | null = null;
+let coachReady: Promise<void> | null = null;
+let idlePausedStudy = false;
 let latestMonitor: MonitorPacket | null = null;
-let lastActivity = 0;
+let lastActivity = Date.now();
+let lastActivityMono = performance.now();
 let timer: ReturnType<typeof setInterval>;
 let lastMetricAt = 0;
 let visionAlerts = new VisionAlerts();
@@ -151,7 +157,8 @@ function emit() {
   syncNativeAppearance();
   updateTaskbar?.(state);
   const s = snapshot();
-  for (const w of [win, popup]) if (w && !w.isDestroyed()) w.webContents.send('changed', s);
+  for (const w of [win, popup, coach]) if (w && !w.isDestroyed()) w.webContents.send('changed', s);
+  void syncCoach();
   const reminder = s.engine.pending;
   if (reminder && reminder.id !== soundedReminder && win && !win.isDestroyed()) {
     soundedReminder = reminder.id;
@@ -171,7 +178,7 @@ function publishMonitor() {
     hasStudy(state.study) ? state.study.blinks : undefined,
     cameraTracking.awaySeconds,
   );
-  for (const target of [win, popup])
+  for (const target of [win, popup, coach])
     if (target && !target.isDestroyed()) target.webContents.send('monitor', monitor);
 }
 function syncNativeAppearance() {
@@ -187,13 +194,15 @@ function syncNativeAppearance() {
   if (key === nativeAppearanceKey) return;
   nativeAppearanceKey = key;
   const background = themeTokens(s, nativeTheme.shouldUseDarkColors)['--bg'];
-  for (const target of [win, popup])
+  for (const target of [win, popup, coach])
     if (target && !target.isDestroyed()) target.setBackgroundColor(background);
 }
 function handle(channel: string, fn: (...args: unknown[]) => unknown) {
   ipcMain.handle(channel, (event, ...args: unknown[]) => {
     if (
-      (event.sender !== win.webContents && event.sender !== popup?.webContents) ||
+      (event.sender !== win.webContents &&
+        event.sender !== popup?.webContents &&
+        event.sender !== coach?.webContents) ||
       !event.senderFrame?.url.startsWith('screenwell://app/')
     )
       throw new Error('Untrusted caller');
@@ -354,6 +363,56 @@ async function syncPopup() {
   popup.webContents.send('changed', snapshot());
   popup.setAlwaysOnTop(true, 'screen-saver');
   popup.showInactive();
+}
+async function syncCoach() {
+  if (!state?.settings?.coachWidget) {
+    if (coach && !coach.isDestroyed()) coach.hide();
+    return;
+  }
+  if (coachReady) await coachReady;
+  if (!coach || coach.isDestroyed()) {
+    const work = screen.getPrimaryDisplay().workArea;
+    coach = new BrowserWindow({
+      width: 288,
+      height: 384,
+      x: work.x + work.width - 304,
+      y: work.y + work.height - 400,
+      resizable: false,
+      frame: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      show: false,
+      backgroundColor: themeTokens(state.settings, nativeTheme.shouldUseDarkColors)['--bg'],
+      webPreferences: {
+        preload: path.resolve(__dirname, 'preload.cjs'),
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true,
+        webSecurity: true,
+        spellcheck: false,
+      },
+    });
+    coach.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    watchWindowActivity(coach);
+    coach.webContents.on('will-navigate', (e) => e.preventDefault());
+    coach.on('close', (e) => {
+      if (!quitting) {
+        e.preventDefault();
+        coach?.hide();
+      }
+    });
+    coachReady = coach.loadURL('screenwell://app/#coach');
+    try {
+      await coachReady;
+    } finally {
+      coachReady = null;
+    }
+    if (!coach || coach.isDestroyed() || !state.settings.coachWidget) return;
+    coach.webContents.send('changed', snapshot());
+  }
+  if (!state.settings.coachWidget || coach.isDestroyed()) return;
+  coach.setAlwaysOnTop(true, 'floating');
+  coach.showInactive();
 }
 function updateLogin(enabled: boolean) {
   if (
@@ -670,9 +729,18 @@ async function boot() {
     void syncPopup();
     return emit();
   });
+  handle('open-main', () => {
+    if (win && !win.isDestroyed()) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
+  });
   ipcMain.handle('window-activity', (event) => {
     if (
-      (event.sender !== win.webContents && event.sender !== popup?.webContents) ||
+      (event.sender !== win.webContents &&
+        event.sender !== popup?.webContents &&
+        event.sender !== coach?.webContents) ||
       !event.senderFrame?.url.startsWith('screenwell://app/')
     )
       throw new Error('Untrusted caller');
@@ -703,7 +771,7 @@ async function boot() {
       if (
         (update.baseline && !state.study.config.posture) ||
         (update.blinkThreshold && !state.study.config.blinks) ||
-        (update.distanceBaseline && !state.study.config.distance)
+        (update.distanceBaseline && !state.study.config.distance && !state.study.config.posture)
       )
         throw new Error('This calibration is not selected for the current session.');
       state.study.calibration = {
@@ -1133,7 +1201,10 @@ async function boot() {
     return emit();
   });
   ipcMain.on('activity', (event) => {
-    if (event.sender === win.webContents) lastActivity = Date.now();
+    if (event.sender === win.webContents) {
+      lastActivity = Date.now();
+      lastActivityMono = performance.now();
+    }
   });
   handle('delete-data', async () => {
     const result = await dialog.showMessageBox(win, {
@@ -1217,6 +1288,52 @@ async function boot() {
         state.study.notices.length ||
         state.engine.pending?.source === 'session')
     ) {
+      const now = Date.now(),
+        systemIdle = powerMonitor.getSystemIdleTime(),
+        away = isAway({
+          enabled: state.settings.idlePause,
+          systemIdleSeconds: systemIdle,
+          inactiveMs: performance.now() - lastActivityMono,
+        });
+      if (idlePausedStudy && state.study.status !== 'paused') idlePausedStudy = false;
+      if (
+        away &&
+        state.study.status === 'running' &&
+        state.study.steps[state.study.index]?.kind === 'study' &&
+        !idlePausedStudy
+      ) {
+        state.study = actStudy(state.study, { type: 'pause' }, now);
+        state.study.pauseReason =
+          'Paused automatically while you were away. Resume when you are back.';
+        idlePausedStudy = true;
+        if (cameraOn && !state.study.cameraAuthorized) stopCamera();
+        state.engine.pending = null;
+        visionAlerts.resetEvidence();
+        persist();
+        emit();
+        void syncPopup();
+        updateTaskbar?.(state);
+        return;
+      }
+      if (!away && idlePausedStudy && state.study.status === 'paused') {
+        try {
+          state.study = actStudy(
+            state.study,
+            { type: 'resume', cameraConsent: state.study.config.cameraConsent },
+            now,
+          );
+          state.engine.pending = null;
+          visionAlerts.resetEvidence();
+        } catch {
+          // Keep the session paused if it can no longer resume as-is.
+        }
+        idlePausedStudy = false;
+        persist();
+        emit();
+        void syncPopup();
+        updateTaskbar?.(state);
+        return;
+      }
       const previous = state.study,
         result = tickStudy(previous, Date.now());
       state.study = result.session;
@@ -1232,6 +1349,20 @@ async function boot() {
             previous.steps[previous.index].seconds / 60,
             'Guided study block',
           );
+        if (
+          state.settings.idlePause &&
+          previous.status === 'running' &&
+          previous.steps[previous.index]?.kind === 'rest' &&
+          previous.deadline
+        ) {
+          const restStart = previous.deadline - previous.steps[previous.index].seconds * 1000,
+            credit = idleRestCreditSeconds(systemIdle, Math.max(0, (now - restStart) / 1000));
+          if (credit >= minIdleRestCreditSeconds)
+            recordAway({
+              seconds: Math.floor(credit),
+              rest: { stepIndex: previous.index, seconds: Math.floor(credit) },
+            });
+        }
         if (result.session.status === 'completed') finishStudy();
         if (!result.session.cameraAuthorized) stopCamera();
       }
@@ -1249,6 +1380,16 @@ async function boot() {
         updateTaskbar?.(state);
         return;
       }
+    }
+    if (
+      isAway({
+        enabled: state.settings.idlePause,
+        systemIdleSeconds: powerMonitor.getSystemIdleTime(),
+        inactiveMs: performance.now() - lastActivityMono,
+      })
+    ) {
+      updateTaskbar?.(state);
+      return;
     }
     const result = tick(state.engine, state.settings, Date.now(), lastActivity);
     state.engine = result.state;
@@ -1308,6 +1449,8 @@ const settingsSchema = z.object({
   voice: z.boolean(),
   voiceURI: z.string().max(256).nullable().default(null),
   autoDelay: z.boolean(),
+  idlePause: z.boolean(),
+  coachWidget: z.boolean(),
   waterGoal: z.number().int().min(1).max(30),
   waterInterval: z.number().min(5).max(240),
   enabled: z.object({

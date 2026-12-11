@@ -30,6 +30,8 @@ export const defaults: Settings = {
   voice: false,
   voiceURI: null,
   autoDelay: true,
+  idlePause: true,
+  coachWidget: false,
   waterGoal: 8,
   waterInterval: 60,
   enabled: { break: true, water: true, stretch: true, eyes: true, posture: true },

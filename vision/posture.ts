@@ -1,13 +1,17 @@
 import { Baseline, DistanceBaseline, DistanceState, FaceMeasurement } from '../shared/types';
-import { distanceScale, median, scorePosture } from './math';
+import { distanceScale, median, scoreFacePosture, scorePosture } from './math';
 import { visionConfig as cfg } from './config';
+// A brief non-clear frame (a turned-away moment, lighting flicker) should not
+// wipe the smoothing history and restart the alert dwell; hold the last
+// reading for this long, then drop it.
+const briefInterruptionMs = 800;
 // Blinks intentionally bypass this filter: smoothing their short closures loses events.
 class ScalarFilter {
   private history: number[] = [];
   private value: number | null = null;
   private at = 0;
   update(value: number, now: number) {
-    if (now - this.at > cfg.maxTrackingGapMs) this.reset();
+    if (now - this.at > cfg.maxTrackingGapMs || now < this.at) this.reset();
     this.history.push(value);
     if (this.history.length > cfg.historyFrames) this.history.shift();
     const robust = median(this.history);
@@ -27,18 +31,21 @@ export class PostureFilter {
   private active = new Set<string>();
   private at = 0;
   private worldSpace: boolean | undefined;
+  private held: { score: number; issues: string[] } | null = null;
   reset() {
     this.filters.clear();
     this.active.clear();
     this.at = 0;
     this.worldSpace = undefined;
+    this.held = null;
   }
   update(raw: Baseline | null, base: Baseline | null, now: number) {
     if (!raw || !base) {
+      if (this.held && now >= this.at && now - this.at <= briefInterruptionMs) return this.held;
       this.reset();
       return { score: null, issues: [] as string[] };
     }
-    if (now - this.at > cfg.maxTrackingGapMs) this.reset();
+    if (now - this.at > cfg.maxTrackingGapMs || now < this.at) this.reset();
     // Never smooth world-space depth together with image-space fallback coordinates.
     if (this.worldSpace !== undefined && this.worldSpace !== !!raw.worldSpace) this.reset();
     this.worldSpace = !!raw.worldSpace;
@@ -68,6 +75,46 @@ export class PostureFilter {
     }
     const result = scorePosture(current, base, this.active);
     this.active = new Set(result.issues);
+    this.held =
+      result.score === null ? null : { score: result.score, issues: result.issues };
+    return result;
+  }
+}
+export class FacePostureFilter {
+  private yaw = new ScalarFilter();
+  private pitch = new ScalarFilter();
+  private roll = new ScalarFilter();
+  private active = new Set<string>();
+  private at = 0;
+  private held: { score: number; issues: string[] } | null = null;
+  reset() {
+    this.yaw.reset();
+    this.pitch.reset();
+    this.roll.reset();
+    this.active.clear();
+    this.at = 0;
+    this.held = null;
+  }
+  update(measured: FaceMeasurement | null, base: DistanceBaseline | null, now: number) {
+    if (!measured || !base || base.version !== 2) {
+      if (this.held && now >= this.at && now - this.at <= briefInterruptionMs) return this.held;
+      this.reset();
+      return { score: null, issues: [] as string[] };
+    }
+    if (now - this.at > cfg.maxTrackingGapMs || now < this.at) this.reset();
+    this.at = now;
+    const result = scoreFacePosture(
+      {
+        yaw: this.yaw.update(measured.yaw, now),
+        pitch: this.pitch.update(measured.pitch, now),
+        roll: this.roll.update(measured.roll, now),
+      },
+      base,
+      this.active,
+    );
+    this.active = new Set(result.issues);
+    this.held =
+      result.score === null ? null : { score: result.score, issues: result.issues };
     return result;
   }
 }

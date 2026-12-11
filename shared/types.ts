@@ -79,6 +79,8 @@ export interface Settings {
   voice: boolean;
   voiceURI: string | null;
   autoDelay: boolean;
+  idlePause: boolean;
+  coachWidget: boolean;
   waterGoal: number;
   waterInterval: number;
   enabled: Record<ReminderType, boolean>;
@@ -148,6 +150,8 @@ export interface VisionMetrics {
   closeSeconds: number;
   inferenceMs: number;
   confidence?: number | null;
+  lightMean?: number | null;
+  lightDetail?: number | null;
 }
 export interface LiveMonitor {
   at: number;
@@ -322,6 +326,7 @@ export interface ScreenWellAPI {
   demoReminder(type: ReminderType): Promise<Snapshot>;
   suggest(accept: boolean): Promise<Snapshot>;
   activity(): void;
+  openMain(): Promise<void>;
   onChange(callback: (snapshot: Snapshot) => void): () => void;
   onMonitor(callback: (monitor: LiveMonitor) => void): () => void;
   onCameraOff(callback: () => void): () => void;

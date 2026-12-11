@@ -1180,7 +1180,8 @@ button {
     .exercise-art .head-guide,
     .exercise-art .body-guide,
     .exercise-art .arms-guide,
-    .exercise-art .eye-guide
+    .exercise-art .eye-guide,
+    .exercise-art [class*='-guide']
   ) {
   animation-play-state: paused !important;
 }

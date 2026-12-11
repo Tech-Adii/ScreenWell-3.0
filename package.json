@@ -1,8 +1,8 @@
 {
   "name": "screenwell",
-  "version": "1.20.1",
+  "version": "3.0.0",
   "description": "Private, offline study and screen wellness companion",
-  "homepage": "https://github.com/Tech-Adii/ScreenWell",
+  "homepage": "https://github.com/Tech-Adii/ScreenWell-3.0",
   "desktopName": "screenwell.desktop",
   "author": "ScreenWell · CS238DL",
   "license": "MIT",

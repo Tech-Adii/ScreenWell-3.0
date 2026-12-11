@@ -1,5 +1,12 @@
 # ScreenWell changelog
 
+## 3.0.0 — Posture Coach and idle-aware study
+
+- Add an optional floating Posture Coach with a live score, camera status, and distance cues.
+- Pause study sessions and hold reminders while the computer is idle. Time away can count toward rest without a camera.
+- Refine posture and camera feedback, refresh guided exercise illustrations, and update the study and settings layouts.
+- Package ScreenWell for Linux x64, Apple Silicon and Intel Macs, and Windows x64.
+
 ## 1.20.1 — Posture and audio fixes
 
 - Improve posture scoring for sustained tilt, slouching, and forward head position. Pause scoring when shoulder rotation makes the comparison unreliable.

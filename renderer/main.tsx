@@ -6,7 +6,9 @@ import './appearance.css';
 import './premium.css';
 import './session.css';
 import './workspace.css';
+import './polish.css';
 import { NotificationApp } from './Reminders';
+import { CoachApp } from './Coach';
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: boolean }> {
   state = { error: false };
   static getDerivedStateFromError() {
@@ -25,5 +27,13 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
   }
 }
 createRoot(document.getElementById('root')!).render(
-  <ErrorBoundary>{location.hash === '#reminder' ? <NotificationApp /> : <App />}</ErrorBoundary>,
+  <ErrorBoundary>
+    {location.hash === '#reminder' ? (
+      <NotificationApp />
+    ) : location.hash === '#coach' ? (
+      <CoachApp />
+    ) : (
+      <App />
+    )}
+  </ErrorBoundary>,
 );

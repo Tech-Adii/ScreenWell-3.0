@@ -34,7 +34,7 @@ export class VisionAlerts {
     const posture = this.posture.observe(
       reliable &&
         postureAllowed &&
-        settings.baseline?.version === 2 &&
+        (settings.baseline?.version === 2 || settings.distanceBaseline?.version === 2) &&
         m.posture !== null &&
         m.posture < 80,
       now,

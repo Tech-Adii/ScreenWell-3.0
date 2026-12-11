@@ -1,7 +1,7 @@
 import { FaceLandmarker, FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 import { Settings, TrackingQuality, VisionSelection } from '../shared/types';
 import { faceEar, largestFace, measureFace, measurePosture } from './math';
-import { PostureFilter, ProximityFilter } from './posture';
+import { FacePostureFilter, PostureFilter, ProximityFilter } from './posture';
 import { poseModels } from './models';
 import { visionConfig as cfg } from './config';
 import { signalConfidence } from './confidence';
@@ -10,6 +10,7 @@ let face: FaceLandmarker | null = null,
   settings: Settings;
 let selection: VisionSelection = { blinks: true, posture: true, distance: true };
 const postureFilter = new PostureFilter(),
+  facePostureFilter = new FacePostureFilter(),
   proximityFilter = new ProximityFilter();
 const lightCanvas = new OffscreenCanvas(32, 24),
   lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
@@ -31,6 +32,7 @@ self.onmessage = async (event: MessageEvent<Message>) => {
           settings.distanceScale !== m.settings.distanceScale)
       ) {
         postureFilter.reset();
+        facePostureFilter.reset();
         proximityFilter.reset();
       }
       settings = m.settings;
@@ -147,7 +149,12 @@ self.onmessage = async (event: MessageEvent<Message>) => {
     );
     if (quality !== 'clear' || jumped || m.timestamp - lastFrame > cfg.maxTrackingGapMs) {
       stableFrames = 0;
+    }
+    // Only a real jump or tracking gap discards smoothing state; a brief
+    // non-clear frame now just holds the last reading (see PostureFilter).
+    if (jumped || m.timestamp - lastFrame > cfg.maxTrackingGapMs) {
       postureFilter.reset();
+      facePostureFilter.reset();
       proximityFilter.reset();
     }
     if (quality === 'clear') {
@@ -168,11 +175,21 @@ self.onmessage = async (event: MessageEvent<Message>) => {
       selection.posture && reliable && matched
         ? measurePosture(largest, body, world, measured, aspect)
         : null;
-    const posture = postureFilter.update(
+    let posture = postureFilter.update(
       baseline,
       settings.baseline?.model === settings.visionMode ? settings.baseline : null,
       m.timestamp,
     );
+    // Face-only fallback keeps posture awareness active when the shoulders
+    // are out of frame or no pose baseline exists yet.
+    if (
+      posture.score === null &&
+      selection.posture &&
+      reliable &&
+      measured &&
+      settings.distanceBaseline?.version === 2
+    )
+      posture = facePostureFilter.update(measured, settings.distanceBaseline, m.timestamp);
     const proximity = proximityFilter.update(
       selection.distance && reliable ? measured : null,
       settings.distanceBaseline,
@@ -190,6 +207,8 @@ self.onmessage = async (event: MessageEvent<Message>) => {
       quality,
       distanceRatio: proximity.ratio,
       distanceState: proximity.state,
+      lightMean,
+      lightDetail,
       inferenceMs: performance.now() - started,
       confidence: measured
         ? signalConfidence({

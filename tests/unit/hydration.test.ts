@@ -17,6 +17,8 @@ describe('hydration streak', () => {
     };
   };
   it('does not invent progress', () => expect(hydrationStreak([], 8, now)).toBe(0));
+  it('treats a non-positive goal as no streak instead of looping forever', () =>
+    expect(hydrationStreak([glass(0)], 0, now)).toBe(0));
   it('preserves yesterday’s streak while today is unfinished', () =>
     expect(hydrationStreak([glass(1), glass(2), glass(0, 2)], 8, now)).toBe(2));
   it('includes today when the target is met', () =>

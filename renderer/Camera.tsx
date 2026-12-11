@@ -13,6 +13,8 @@ import { VisionController } from './useVision';
 import { Toggle } from './components';
 import ScreenDistance, { VisionModelPicker, qualityLabels } from './ScreenDistance';
 import { poseModels } from '../vision/models';
+import { visionConfig as visionCfg } from '../vision/config';
+import { lightLevel } from '../shared/monitor';
 import { LiveMonitor } from './LiveMonitor';
 export default function Camera({
   data,
@@ -187,12 +189,54 @@ export default function Camera({
               <span>/ 100</span>
             </div>
             <p className="muted">{v.metrics.message}</p>
+            {v.positionCalibration?.kind === 'posture' && (
+              <div className="framing-coach">
+                <div
+                  className="light-meter"
+                  role="img"
+                  aria-label={`Light level: ${lightLevel(v.metrics.lightMean)}`}
+                >
+                  <span
+                    className="light-meter-marker"
+                    style={{
+                      left: `${Math.max(0, Math.min(100, ((v.metrics.lightMean ?? 0) / 255) * 100))}%`,
+                    }}
+                  />
+                </div>
+                <p className="muted small-print" role="status">
+                  {lightLevel(v.metrics.lightMean) === 'dark'
+                    ? 'Too dark — face a soft light or brighten the room.'
+                    : lightLevel(v.metrics.lightMean) === 'bright'
+                      ? 'Too bright — avoid a window or light behind you.'
+                      : lightLevel(v.metrics.lightMean) === 'good'
+                        ? 'Light looks good. Center your face in the dashed guide.'
+                        : 'Checking the light…'}
+                </p>
+                <ul className="framing-hints">
+                  <li className={v.metrics.faceMeasurement ? 'ok' : ''}>Face in view</li>
+                  <li className={v.metrics.baseline ? 'ok' : ''}>
+                    Shoulders in view (fuller checks)
+                  </li>
+                  <li
+                    className={
+                      v.metrics.faceMeasurement &&
+                      Math.abs(v.metrics.faceMeasurement.yaw) <= visionCfg.maxCalibratingYaw &&
+                      Math.abs(v.metrics.faceMeasurement.pitch) <= visionCfg.maxCalibratingPitch
+                        ? 'ok'
+                        : ''
+                    }
+                  >
+                    Head level, facing forward
+                  </li>
+                </ul>
+              </div>
+            )}
             <button
               className="secondary"
               disabled={
                 !v.metrics.ready ||
                 v.metrics.quality !== 'clear' ||
-                !v.metrics.baseline ||
+                !v.metrics.faceMeasurement ||
                 v.positionCalibration !== null
               }
               onClick={() =>
@@ -207,9 +251,9 @@ export default function Camera({
                 : 'Calibrate comfortable posture'}
             </button>
             <small className="block muted">
-              Sit comfortably straight with both shoulders and your face in view. Look where you
-              normally look while studying and hold for four seconds. Recalibrate if you move the
-              camera or change your seat.
+              Sit comfortably straight with your face in view (shoulders visible gives the fullest
+              checks). Look where you normally look while studying and hold for four seconds.
+              Recalibrate if you move the camera or change your seat.
             </small>
             {data.settings.baseline && data.settings.baseline.imageDepth === undefined && (
               <small className="block muted">Calibrate again to use the improved posture measurements.</small>
@@ -343,6 +387,12 @@ export default function Camera({
             onChange={(on) => void save({ ...data.settings, cameraConsent: on })}
           />
         )}
+        <Toggle
+          label="Posture coach widget"
+          description="A small always-on-top window with your live posture score, distance, and gentle cues while the camera is on."
+          checked={data.settings.coachWidget}
+          onChange={(on) => void save({ ...data.settings, coachWidget: on })}
+        />
       </section>
     </>
   );

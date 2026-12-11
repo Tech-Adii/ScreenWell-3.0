@@ -38,6 +38,8 @@ const initial: VisionMetrics = {
   closeSeconds: 0,
   inferenceMs: 0,
   confidence: null,
+  lightMean: null,
+  lightDetail: null,
 };
 export function useVision(
   settings: Settings,
@@ -78,6 +80,10 @@ export function useVision(
   const calibrationAt = useRef<number | null>(null);
   const busy = useRef(false);
   const lastPersist = useRef(0);
+  const lastUiMetricsAt = useRef(0);
+  const lastUiQuality = useRef<TrackingQuality | ''>('');
+  const lastCalibrationLeft = useRef<number | null>(null);
+  const lastPositionLeft = useRef<{ kind: 'posture' | 'distance'; left: number } | null>(null);
   const lastFrameResult = useRef(0);
   const tracker = useRef(new BlinkTracker());
   const generation = useRef(0);
@@ -104,6 +110,10 @@ export function useVision(
     calibrationAt.current = null;
     position.current = null;
     setPositionCalibration(null);
+    lastUiMetricsAt.current = 0;
+    lastUiQuality.current = '';
+    lastCalibrationLeft.current = null;
+    lastPositionLeft.current = null;
     closeDwell.current.reset();
     void window.screenwell.camera(false).catch(() => {});
   }, []);
@@ -156,6 +166,10 @@ export function useVision(
     tracker.current = new BlinkTracker();
     samples.current = [];
     closeDwell.current.reset();
+    lastUiMetricsAt.current = 0;
+    lastUiQuality.current = '';
+    lastCalibrationLeft.current = null;
+    lastPositionLeft.current = null;
     startupTimeout.current = setTimeout(() => {
       if (run === generation.current) {
         stop();
@@ -223,6 +237,8 @@ export function useVision(
           faceMeasurement: FaceMeasurement | null;
           distanceRatio: number | null;
           distanceState: DistanceState;
+          lightMean?: number | null;
+          lightDetail?: number | null;
           inferenceMs: number;
         }>,
       ) => {
@@ -241,6 +257,7 @@ export function useVision(
           if (selected.current.blinks && !latest.current.blinkThreshold) {
             calibrationAt.current = Date.now();
             samples.current = [];
+            lastCalibrationLeft.current = 10;
             setCalibration(10);
           }
           interval.current = setInterval(() => {
@@ -279,12 +296,14 @@ export function useVision(
         const calibrationStep = position.current;
         if (calibrationStep) {
           const f = result.faceMeasurement;
+          // A steady face is required; pose samples are collected whenever the
+          // shoulders are also visible, so posture calibration can complete
+          // face-only when they are out of frame.
           const valid =
             result.quality === 'clear' &&
             f &&
             Math.abs(f.yaw) <= cfg.maxCalibratingYaw &&
-            Math.abs(f.pitch) <= cfg.maxCalibratingPitch &&
-            (calibrationStep.kind === 'distance' || result.baseline);
+            Math.abs(f.pitch) <= cfg.maxCalibratingPitch;
           if (!valid) {
             calibrationStep.faces = [];
             calibrationStep.poses = [];
@@ -297,7 +316,13 @@ export function useVision(
             0,
             Math.ceil((cfg.calibrationHoldMs - (now - calibrationStep.since)) / 1000),
           );
-          setPositionCalibration({ kind: calibrationStep.kind, left });
+          if (
+            lastPositionLeft.current?.kind !== calibrationStep.kind ||
+            lastPositionLeft.current.left !== left
+          ) {
+            lastPositionLeft.current = { kind: calibrationStep.kind, left };
+            setPositionCalibration(lastPositionLeft.current);
+          }
           if (now - calibrationStep.begun > cfg.calibrationTimeoutMs) {
             position.current = null;
             setPositionCalibration(null);
@@ -307,23 +332,30 @@ export function useVision(
           } else if (left === 0) {
             position.current = null;
             setPositionCalibration(null);
-            const distanceBaseline = selected.current.distance
-                ? calibrateDistance(calibrationStep.faces, now)
-                : null,
+            const faceBaseline = calibrateDistance(calibrationStep.faces, now),
+              distanceBaseline = selected.current.distance ? faceBaseline : null,
               baseline =
                 calibrationStep.kind === 'posture'
                   ? stablePostureBaseline(calibrationStep.poses, latest.current.visionMode, now)
-                  : latest.current.baseline;
+                  : latest.current.baseline,
+              faceSaved =
+                !!faceBaseline &&
+                (selected.current.distance || calibrationStep.kind === 'posture');
             if (
-              (selected.current.distance ? !!distanceBaseline : true) &&
-              (calibrationStep.kind === 'distance' || baseline)
+              calibrationStep.kind === 'posture'
+                ? baseline || faceSaved
+                : !!distanceBaseline
             ) {
-              const updated = { ...latest.current, baseline, distanceBaseline };
+              const updated = {
+                ...latest.current,
+                baseline,
+                distanceBaseline: faceSaved ? faceBaseline : latest.current.distanceBaseline,
+              };
               latest.current = updated;
               closeDwell.current.reset();
               void window.screenwell
                 .calibration({
-                  ...(distanceBaseline ? { distanceBaseline } : {}),
+                  ...(faceSaved ? { distanceBaseline: faceBaseline } : {}),
                   ...(calibrationStep.kind === 'posture' && baseline ? { baseline } : {}),
                 })
                 .then((snapshot) => {
@@ -331,9 +363,11 @@ export function useVision(
                   latest.current = studySettings(snapshot.settings, snapshot.study);
                   setCalibrationMessage(
                     calibrationStep.kind === 'posture'
-                      ? selected.current.distance
-                        ? 'Comfortable posture and screen distance saved.'
-                        : 'Comfortable posture saved for this session.'
+                      ? baseline
+                        ? selected.current.distance && faceSaved
+                          ? 'Comfortable posture and screen distance saved.'
+                          : 'Comfortable posture saved for this session.'
+                        : 'Face-based posture saved. Keep your face in view; add shoulder calibration for fuller checks when you can frame them.'
                       : 'Comfortable screen distance saved.',
                   );
                 })
@@ -350,10 +384,14 @@ export function useVision(
         if (selected.current.blinks && calibrationAt.current !== null) {
           if (result.quality === 'clear' && result.ear !== null) samples.current.push(result.ear);
           const left = Math.max(0, 10 - Math.floor((now - calibrationAt.current) / 1000));
-          setCalibration(left);
+          if (lastCalibrationLeft.current !== left) {
+            lastCalibrationLeft.current = left;
+            setCalibration(left);
+          }
           if (left === 0) {
             const threshold = calibratedThreshold(samples.current);
             calibrationAt.current = null;
+            lastCalibrationLeft.current = null;
             setCalibration(null);
             if (threshold) {
               const updated = { ...latest.current, blinkThreshold: threshold };
@@ -392,12 +430,13 @@ export function useVision(
                   : selected.current.distance
                     ? 'Screen-distance tracking is active.'
                     : 'Step-away detection is active.'
-                : !result.baseline
-                  ? 'Keep your shoulders in view for posture checks.'
-                : latest.current.baseline?.model !== latest.current.visionMode
-                    ? 'Sit comfortably straight, then calibrate your posture.'
-                    : result.score === null
-                      ? 'Turn your shoulders back toward the camera to resume posture scoring.'
+                : result.score === null
+                  ? !result.baseline && !latest.current.distanceBaseline
+                    ? 'Keep your shoulders in view, or calibrate face-based posture.'
+                    : result.baseline &&
+                        latest.current.baseline?.model !== latest.current.visionMode
+                      ? 'Sit comfortably straight, then calibrate your posture.'
+                      : 'Turn back toward the camera to resume posture scoring.'
                     : result.issues.length
                       ? result.issues.includes('head tilt')
                         ? 'Gently bring your head toward your comfortable centre.'
@@ -436,16 +475,80 @@ export function useVision(
             ) / 1000,
           inferenceMs: result.inferenceMs,
           confidence: result.confidence ?? null,
+          lightMean: result.lightMean ?? null,
+          lightDetail: result.lightDetail ?? null,
         };
-        setMetrics(next);
+        // The canvas overlay below updates every frame; React state only needs a
+        // stable snapshot about four times a second (immediately on quality
+        // changes and during calibration) to keep the whole app smooth.
+        if (
+          now - lastUiMetricsAt.current >= 250 ||
+          next.quality !== lastUiQuality.current ||
+          position.current ||
+          calibrationAt.current !== null
+        ) {
+          lastUiMetricsAt.current = now;
+          lastUiQuality.current = next.quality;
+          setMetrics(next);
+        }
         const ctx = canvas.current?.getContext('2d');
         if (ctx && canvas.current) {
           ctx.clearRect(0, 0, 640, 480);
+          ctx.setLineDash([]);
           ctx.fillStyle = '#c1ee8e';
           for (const point of [...result.face, ...result.pose]) {
             ctx.beginPath();
             ctx.arc(point.x * 640, point.y * 480, 3, 0, Math.PI * 2);
             ctx.fill();
+          }
+          // Framing coach during position calibration: dashed targets show
+          // where the face and shoulders belong; the solid outline follows
+          // the current face/shoulder positions (green when framed well).
+          if (position.current) {
+            const faceTarget = { x: 0.34, y: 0.06, w: 0.32, h: 0.44 },
+              shoulderY = 0.72;
+            ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 8]);
+            ctx.strokeRect(
+              faceTarget.x * 640,
+              faceTarget.y * 480,
+              faceTarget.w * 640,
+              faceTarget.h * 480,
+            );
+            ctx.beginPath();
+            ctx.moveTo(0.27 * 640, shoulderY * 480);
+            ctx.lineTo(0.73 * 640, shoulderY * 480);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            if (result.face.length) {
+              const minX = Math.min(...result.face.map((p) => p.x)),
+                maxX = Math.max(...result.face.map((p) => p.x)),
+                minY = Math.min(...result.face.map((p) => p.y)),
+                maxY = Math.max(...result.face.map((p) => p.y)),
+                inside = minX >= 0.31 && maxX <= 0.69 && minY >= 0.03 && maxY <= 0.54;
+              ctx.strokeStyle = inside ? '#c1ee8e' : '#ffd166';
+              ctx.lineWidth = 3;
+              ctx.strokeRect(minX * 640, minY * 480, (maxX - minX) * 640, (maxY - minY) * 480);
+            }
+            const shoulderL = result.pose[3],
+              shoulderR = result.pose[4];
+            if (shoulderL && shoulderR) {
+              const inside =
+                Math.abs(shoulderL.y - shoulderY) < 0.14 && Math.abs(shoulderR.y - shoulderY) < 0.14;
+              ctx.strokeStyle = inside ? '#c1ee8e' : '#ffd166';
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.moveTo(shoulderL.x * 640, shoulderL.y * 480);
+              ctx.lineTo(shoulderR.x * 640, shoulderR.y * 480);
+              ctx.stroke();
+              ctx.fillStyle = ctx.strokeStyle;
+              for (const point of [shoulderL, shoulderR]) {
+                ctx.beginPath();
+                ctx.arc(point.x * 640, point.y * 480, 5, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
           }
         }
         if (now - lastPersist.current >= 250) {
@@ -478,6 +581,7 @@ export function useVision(
     samples.current = [];
     tracker.current = new BlinkTracker();
     calibrationAt.current = Date.now();
+    lastCalibrationLeft.current = 10;
     setCalibration(10);
     setError('');
   };
@@ -487,15 +591,8 @@ export function useVision(
       (kind === 'distance' && !selected.current.distance)
     )
       return;
-    if (
-      !metrics.ready ||
-      metrics.quality !== 'clear' ||
-      (kind === 'posture' && !metrics.baseline)
-    ) {
-      setError(
-        'Keep one clear face in view' +
-          (kind === 'posture' ? ' with both shoulders visible.' : '.'),
-      );
+    if (!metrics.ready || metrics.quality !== 'clear') {
+      setError('Keep one clear face in view, then try again.');
       return;
     }
     position.current = { kind, begun: Date.now(), since: Date.now(), faces: [], poses: [] };

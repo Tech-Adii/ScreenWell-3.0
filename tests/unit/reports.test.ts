@@ -23,6 +23,11 @@ describe('local reports', () => {
     expect(s.components).toHaveLength(2);
   });
   it('shows no score before activity', () => expect(dailySummary([], defaults).score).toBeNull());
+  it('keeps the water component finite for a non-positive goal', () => {
+    const s = dailySummary([event('water', 4)], { ...defaults, waterGoal: 0 });
+    expect(s.components.find((c) => c.label === 'Water')?.value).toBe(0);
+    expect(s.score).toBeTypeOf('number');
+  });
   it('summarizes large focus histories without exceeding the argument limit', () => {
     const rows = Array.from({ length: 150000 }, () => event('focus-complete', 1));
     const summary = dailySummary(rows, defaults);

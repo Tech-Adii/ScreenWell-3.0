@@ -144,9 +144,9 @@ export function SessionTracking({
                 <small>
                   {v.positionCalibration
                     ? `Hold a steady, comfortable position · ${v.positionCalibration.left}s`
-                    : session.calibration.baseline
+                    : session.calibration.baseline || session.calibration.distanceBaseline
                       ? `Ready · alerts below 80 for ${session.config.postureHoldSeconds}s. Recalibrate if the camera moves.`
-                      : 'Sit comfortably upright with your face and both shoulders visible.'}
+                      : 'Sit comfortably upright with your face in view; shoulders visible add fuller checks.'}
                 </small>
               </div>
               <button
@@ -155,13 +155,17 @@ export function SessionTracking({
                   !v.on ||
                   !v.metrics.ready ||
                   v.metrics.quality !== 'clear' ||
-                  !v.metrics.baseline ||
+                  !v.metrics.faceMeasurement ||
                   !!v.positionCalibration
                 }
                 onClick={() => void v.calibratePosture()}
               >
-                {session.calibration.baseline && <Check size={13} />}
-                {session.calibration.baseline ? 'Recalibrate posture' : 'Calibrate posture'}
+                {(session.calibration.baseline || session.calibration.distanceBaseline) && (
+                  <Check size={13} />
+                )}
+                {session.calibration.baseline || session.calibration.distanceBaseline
+                  ? 'Recalibrate posture'
+                  : 'Calibrate posture'}
               </button>
             </div>
           )}

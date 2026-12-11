@@ -812,7 +812,47 @@
   color: var(--muted);
 }
 .head-guide {
-  transform-origin: 120px 76px;
+  transform-origin: 120px 68px;
+}
+.torso-guide {
+  transform-origin: 120px 128px;
+}
+.breath-guide {
+  transform-origin: 120px 128px;
+  animation: breathe 4.4s ease-in-out infinite alternate;
+}
+.arm-left-guide {
+  transform-origin: 98px 86px;
+}
+.arm-right-guide {
+  transform-origin: 142px 86px;
+}
+.hand-left-guide {
+  transform-origin: 104px 106px;
+}
+.hand-right-guide {
+  transform-origin: 136px 106px;
+}
+.palm-guide {
+  animation: palm-bob 5s ease-in-out infinite alternate;
+}
+.lids-guide {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink-ease 5s ease-in-out infinite;
+}
+.fingers-guide {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+}
+.legs-guide {
+  transform-origin: 120px 166px;
+}
+.target-left-guide {
+  animation: target-left 6s ease-in-out infinite;
+}
+.target-right-guide {
+  animation: target-right 6s ease-in-out infinite;
 }
 .motion-tilt .head-guide {
   animation: head-tilt 6s ease-in-out infinite;
@@ -823,84 +863,421 @@
 .motion-turn .head-guide {
   animation: head-turn 6s ease-in-out infinite;
 }
-.motion-shrug .body-guide,
-.motion-roll .body-guide {
+.motion-eight .head-guide {
+  animation: eight-head 8s ease-in-out infinite;
+}
+.motion-shrug .torso-guide {
   animation: shrug-ease 5s ease-in-out infinite;
 }
-.motion-open .arms-guide,
-.motion-wrist .arms-guide,
-.motion-fingers .arms-guide {
-  animation: arm-ease 5s ease-in-out infinite;
-  transform-origin: 120px 95px;
+.motion-shrug .head-guide {
+  animation: shrug-counter 5s ease-in-out infinite;
 }
-.motion-stand .body-guide,
+.motion-roll .torso-guide {
+  animation: roll-ease 5s ease-in-out infinite;
+}
+.motion-roll .head-guide {
+  animation: roll-counter 5s ease-in-out infinite;
+}
+.motion-open .arm-left-guide {
+  animation: arm-open-left 5s ease-in-out infinite;
+}
+.motion-open .arm-right-guide {
+  animation: arm-open-right 5s ease-in-out infinite;
+}
+.motion-open .breath-guide {
+  animation: chest-open 5s ease-in-out infinite;
+}
+.motion-wrist .hand-left-guide {
+  animation: wrist-bend 5s ease-in-out infinite;
+}
+.motion-wrist .hand-right-guide {
+  animation: wrist-bend-rev 5s ease-in-out infinite;
+}
+.motion-fingers .hand-left-guide {
+  animation: finger-lift-left 5s ease-in-out infinite;
+}
+.motion-fingers .hand-right-guide {
+  animation: finger-lift-right 5s ease-in-out infinite;
+}
+.motion-fingers .fingers-guide {
+  animation: finger-fan 5s ease-in-out infinite;
+}
+.motion-stand .body-guide {
+  animation: stand-rise 5s ease-in-out infinite;
+}
+.motion-stand .legs-guide {
+  animation: stand-legs 5s ease-in-out infinite;
+}
 .motion-calf .body-guide {
-  animation: stand-ease 5s ease-in-out infinite;
+  animation: calf-rise 3s ease-in-out infinite;
 }
-.motion-twist .body-guide {
-  animation: head-turn 6s ease-in-out infinite;
-  transform-origin: 120px 130px;
+.motion-calf .legs-guide {
+  animation: calf-legs 3s ease-in-out infinite;
 }
-.motion-blink .eye-guide {
-  animation: blink-ease 5s ease-in-out infinite;
-  transform-origin: 81px 88px;
+.motion-calf .arm-left-guide {
+  animation: arm-balance-left 3s ease-in-out infinite;
 }
-.motion-focus .eye-guide,
-.motion-eight .eye-guide {
+.motion-calf .arm-right-guide {
+  animation: arm-balance-right 3s ease-in-out infinite;
+}
+.motion-twist .torso-guide {
+  animation: twist-ease 6s ease-in-out infinite;
+}
+.motion-focus .pupil-guide {
   animation: look-ease 6s ease-in-out infinite;
 }
+.motion-eight .pupil-guide {
+  animation: look-eight 8s ease-in-out infinite;
+}
+.motion-blink .lids-guide {
+  animation: closed-rest 6s ease-in-out infinite;
+}
+.motion-palm .lids-guide {
+  animation: none;
+}
+@keyframes breathe {
+  from {
+    transform: scale(1, 1);
+  }
+  to {
+    transform: scale(1.012, 1.018);
+  }
+}
 @keyframes head-tilt {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0deg);
+  }
   25% {
-    transform: rotate(13deg);
+    transform: rotate(11deg);
   }
   75% {
-    transform: rotate(-13deg);
+    transform: rotate(-11deg);
   }
 }
 @keyframes chin-ease {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
   50% {
-    transform: translate(0, 4px);
+    transform: translate(0, -3px) scale(0.96);
   }
 }
 @keyframes head-turn {
+  0%,
+  50%,
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
   25% {
-    transform: translateX(4px) scaleX(0.96);
+    transform: translateX(4px) scaleX(0.78);
   }
   75% {
-    transform: translateX(-4px) scaleX(0.96);
+    transform: translateX(-4px) scaleX(0.78);
+  }
+}
+@keyframes eight-head {
+  0%,
+  50%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(3px, -2px);
+  }
+  25% {
+    transform: translate(4px, 0);
+  }
+  37% {
+    transform: translate(3px, 2px);
+  }
+  62% {
+    transform: translate(-3px, 2px);
+  }
+  75% {
+    transform: translate(-4px, 0);
+  }
+  87% {
+    transform: translate(-3px, -2px);
   }
 }
 @keyframes shrug-ease {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
   50% {
     transform: translateY(-5px);
   }
 }
-@keyframes arm-ease {
+@keyframes shrug-counter {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
   50% {
-    transform: scaleX(1.1);
+    transform: translateY(4px);
   }
 }
-@keyframes stand-ease {
+@keyframes roll-ease {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(2px, -4px);
+  }
   50% {
-    transform: translateY(-10px);
+    transform: translate(3px, 0);
+  }
+  75% {
+    transform: translate(0, 2px);
+  }
+}
+@keyframes roll-counter {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-2px, 2px);
+  }
+  75% {
+    transform: translate(1px, -1px);
+  }
+}
+@keyframes arm-open-left {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-15deg);
+  }
+}
+@keyframes arm-open-right {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(15deg);
+  }
+}
+@keyframes chest-open {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.07, 1.02);
+  }
+}
+@keyframes wrist-bend {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+@keyframes wrist-bend-rev {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes finger-lift-left {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes finger-lift-right {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes finger-fan {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(1.22);
+  }
+}
+@keyframes stand-rise {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45%,
+  62% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes stand-legs {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45%,
+  62% {
+    transform: scaleY(1.16);
+  }
+}
+@keyframes calf-rise {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes calf-legs {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  40% {
+    transform: scaleY(1.05);
+  }
+}
+@keyframes arm-balance-left {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes arm-balance-right {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes twist-ease {
+  0%,
+  50%,
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+  25% {
+    transform: translateX(3px) scaleX(0.9);
+  }
+  75% {
+    transform: translateX(-3px) scaleX(0.9);
   }
 }
 @keyframes blink-ease {
-  10%,
-  30% {
-    transform: scaleY(0.05);
+  0%,
+  44%,
+  50%,
+  88%,
+  94%,
+  100% {
+    transform: scaleY(1);
   }
-  20%,
-  40% {
+  47%,
+  91% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes closed-rest {
+  0%,
+  58%,
+  100% {
+    transform: scaleY(0.08);
+  }
+  72%,
+  88% {
     transform: scaleY(1);
   }
 }
 @keyframes look-ease {
+  0%,
+  38%,
+  100% {
+    transform: translateX(-2.2px);
+  }
+  50%,
+  88% {
+    transform: translateX(2.2px);
+  }
+}
+@keyframes look-eight {
+  0%,
+  50%,
+  100% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(2px, -1.3px);
+  }
   25% {
-    transform: translateX(10px);
+    transform: translate(2.2px, 0);
+  }
+  37% {
+    transform: translate(2px, 1.3px);
+  }
+  62% {
+    transform: translate(-2px, 1.3px);
   }
   75% {
-    transform: translateX(-10px);
+    transform: translate(-2.2px, 0);
+  }
+  87% {
+    transform: translate(-2px, -1.3px);
+  }
+}
+@keyframes palm-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(1.5px);
+  }
+}
+@keyframes target-left {
+  0%,
+  38%,
+  100% {
+    opacity: 1;
+  }
+  50%,
+  88% {
+    opacity: 0.25;
+  }
+}
+@keyframes target-right {
+  0%,
+  38%,
+  100% {
+    opacity: 0.25;
+  }
+  50%,
+  88% {
+    opacity: 1;
   }
 }
 .progress-title {

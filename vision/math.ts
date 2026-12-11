@@ -137,20 +137,39 @@ export function scorePosture(
     issues.push(name);
     return Math.min(35, 21 + Math.round(Math.max(0, severity - 1) * 10));
   };
-  // Correlated signals describe the same posture change. Count their largest deviation once.
-  const side = Math.max(
-    penalty('head tilt', Math.abs(current.tilt - baseline.tilt) / cfg.tiltDelta),
-    penalty('leaning', Math.abs(current.lean - baseline.lean) / cfg.leanDelta),
-    penalty(
+  // Correlated signals describe the same posture change. Record every signal
+  // that crosses its own threshold for display, but score the group from the
+  // largest deviation plus a small corroboration bonus from the others, so
+  // several near-threshold signs of one slouch still register.
+  const group = (entries: [string, number][]) => {
+    let dominant = entries[0];
+    for (const [name, severity] of entries) {
+      penalty(name, severity);
+      if (severity > dominant[1]) dominant = [name, severity];
+    }
+    const support = entries.reduce(
+      (sum, [name, severity]) => sum + (name === dominant[0] ? 0 : Math.max(0, severity)),
+      0,
+    );
+    const combined = Math.max(0, dominant[1]) + 0.25 * support,
+      threshold = active.has(dominant[0]) ? 0.8 : 1;
+    if (combined < threshold) return 0;
+    if (!issues.includes(dominant[0])) issues.push(dominant[0]);
+    return Math.min(35, 21 + Math.round(Math.max(0, combined - 1) * 10));
+  };
+  const side = group([
+    ['head tilt', Math.abs(current.tilt - baseline.tilt) / cfg.tiltDelta],
+    ['leaning', Math.abs(current.lean - baseline.lean) / cfg.leanDelta],
+    [
       'uneven shoulders',
       Math.abs(delta(current.shoulderSlope, baseline.shoulderSlope)) / 12,
-    ),
-  );
-  const forwardGroup = Math.max(
-    penalty(baseline.version ? 'slouching' : 'shoulder drop', neck),
-    penalty('forward head', forward),
-    penalty('head angle', pitch),
-  );
+    ],
+  ]);
+  const forwardGroup = group([
+    [baseline.version ? 'slouching' : 'shoulder drop', neck],
+    ['forward head', forward],
+    ['head angle', pitch],
+  ]);
   const close = baseline.version
     ? 0
     : penalty(
@@ -158,6 +177,36 @@ export function scorePosture(
         (current.faceSize / baseline.faceSize - 1) / (cfg.faceSizeRatio - 1),
       );
   return { score: Math.max(0, 100 - side - forwardGroup - close), issues };
+}
+/**
+ * Face-only posture estimate from the head angles of a distance-style
+ * calibration. Used when pose landmarks (shoulders) are unavailable, so
+ * posture awareness stays active with just a visible face. Returns a null
+ * score when the head is turned too far for the angles to be meaningful.
+ */
+export function scoreFacePosture(
+  current: Pick<FaceMeasurement, 'yaw' | 'pitch' | 'roll'>,
+  base: Pick<FaceMeasurement, 'yaw' | 'pitch' | 'roll'>,
+  active: ReadonlySet<string> = new Set(),
+): { score: number | null; issues: string[] } {
+  const finite = (v: Pick<FaceMeasurement, 'yaw' | 'pitch' | 'roll'>) =>
+    [v.yaw, v.pitch, v.roll].every(Number.isFinite);
+  if (!finite(current) || !finite(base)) return { score: null, issues: [] };
+  const yawDeviation = Math.abs(current.yaw - base.yaw);
+  if (yawDeviation > 28) return { score: null, issues: [] };
+  const issues: string[] = [];
+  const penalty = (name: string, severity: number) => {
+    const threshold = active.has(name) ? 0.8 : 1;
+    if (severity < threshold) return 0;
+    issues.push(name);
+    return Math.min(35, 21 + Math.round(Math.max(0, severity - 1) * 10));
+  };
+  const tilt = penalty('head tilt', Math.abs(current.roll - base.roll) / cfg.tiltDelta);
+  const angle = penalty(
+    'head angle',
+    Math.abs(current.pitch - base.pitch) / 22 + (yawDeviation / 28) * 0.25,
+  );
+  return { score: Math.max(0, 100 - tilt - angle), issues };
 }
 export function calibratedThreshold(samples: number[]): number | null {
   if (samples.length < cfg.calibrationMinSamples) return null;
@@ -196,7 +245,12 @@ export function medianBaseline(samples: Baseline[]): Baseline | null {
   };
 }
 export function median(values: number[]): number {
-  return [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b),
+    middle = Math.floor(sorted.length / 2);
+  // For an even count use the mean of the two middle values instead of
+  // always taking the upper one, which would bias short calibration samples.
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 export function relativeMAD(values: number[]): number {
   const center = median(values);

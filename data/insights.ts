@@ -2,6 +2,8 @@ import { dayKey } from '../shared/defaults';
 import { EventRecord, Settings } from '../shared/types';
 import { eyeExerciseIds } from '../shared/exercises';
 export function hydrationStreak(events: EventRecord[], goal: number, now = Date.now()): number {
+  // A goal of zero or less would make every past day "count" and loop forever.
+  if (!(goal > 0)) return 0;
   const counts = new Map<string, number>();
   for (const e of events)
     if (e.type === 'water') counts.set(e.day, (counts.get(e.day) ?? 0) + e.value);
@@ -39,7 +41,7 @@ export function dailySummary(events: EventRecord[], settings: Settings, day = da
     },
     {
       label: 'Water',
-      value: Math.min(100, (water / settings.waterGoal) * 100),
+      value: settings.waterGoal > 0 ? Math.min(100, (water / settings.waterGoal) * 100) : 0,
       weight: 30,
       explanation: `${settings.waterGoal} logged glasses = 100%`,
     },

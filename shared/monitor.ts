@@ -71,6 +71,14 @@ export function monitorReading(
     closeSeconds: clear && selection.distance ? (packet!.closeSeconds ?? 0) : 0,
   };
 }
+export type LightLevel = 'dark' | 'good' | 'bright' | 'unknown';
+/** Mirrors the vision worker's lighting thresholds (vision/config.ts). */
+export function lightLevel(mean: number | null | undefined): LightLevel {
+  if (mean === null || mean === undefined || !Number.isFinite(mean)) return 'unknown';
+  if (mean < 22) return 'dark';
+  if (mean > 244) return 'bright';
+  return 'good';
+}
 export function relativeDistance(ratio: number | null): string {
   if (ratio === null || !Number.isFinite(ratio) || ratio <= 0)
     return 'Calibrate or restore a clear view';

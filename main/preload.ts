@@ -39,6 +39,7 @@ const api: ScreenWellAPI = {
   demo: (on) => invoke('demo', on),
   suggest: (a) => invoke('suggest', a),
   activity: () => ipcRenderer.send('activity'),
+  openMain: () => invoke('open-main'),
   demoReminder: (t) => invoke('demo-reminder', t),
   onChange: (cb) => {
     const listener = (_e: Electron.IpcRendererEvent, s: Snapshot) => cb(s);

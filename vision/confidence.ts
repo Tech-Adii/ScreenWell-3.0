@@ -8,7 +8,7 @@ export function signalConfidence(input: {
   lightDetail: number | null;
   poseVisibility?: number | null;
 }): number | null {
-  if (input.quality !== 'clear') return null;
+  if (input.quality !== 'clear' || input.lightMean === null) return null;
   const clamp = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0);
   const angle = clamp(1 - Math.abs(input.yaw) / 70) * clamp(1 - Math.abs(input.pitch) / 90);
   const framing = clamp(input.facePixels / 150);

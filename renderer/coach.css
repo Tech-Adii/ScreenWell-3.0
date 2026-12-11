@@ -1,0 +1,105 @@
+.coach-widget {
+  min-height: 100vh;
+  padding: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+}
+.coach-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  padding: 14px 16px 16px;
+}
+.coach-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  -webkit-app-region: drag;
+}
+.coach-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+}
+.coach-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8fbf6f;
+  box-shadow: 0 0 0 4px rgba(143, 191, 111, 0.18);
+}
+.coach-live.off {
+  background: var(--muted);
+  box-shadow: none;
+}
+.coach-hide {
+  -webkit-app-region: no-drag;
+  padding: 4px;
+}
+.coach-ring-wrap {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.coach-ring {
+  transform: rotate(-90deg);
+}
+.coach-ring circle {
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.coach-score {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.coach-score strong {
+  font-size: 2rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.coach-score small {
+  color: var(--muted);
+  font-size: 0.62rem;
+  margin-top: 2px;
+}
+.coach-cue {
+  margin: 0;
+  min-height: 2.7em;
+  text-align: center;
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+.coach-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  min-height: 24px;
+}
+.coach-chip {
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.coach-actions {
+  display: flex;
+  margin-top: auto;
+  -webkit-app-region: no-drag;
+}
+.coach-open {
+  flex: 1;
+}

@@ -6,6 +6,8 @@ import {
   eyeAspectRatio,
   largestFace,
   measurePosture,
+  median,
+  scoreFacePosture,
   scorePosture,
 } from '../../vision/math';
 import { BlinkTracker, SustainedAlert } from '../../vision/blink';
@@ -24,6 +26,20 @@ describe('vision geometry', () => {
     ).toBe(0.5);
     expect(eyeAspectRatio(Array(6).fill({ x: 0, y: 0 }))).toBeNull();
     expect(eyeAspectRatio([])).toBeNull();
+  });
+  it('averages the two middle values for an even-count median', () => {
+    expect(median([4, 1, 3, 2])).toBe(2.5);
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([])).toBe(0);
+  });
+  it('scores face-only posture from angle deviations and withholds it when turned away', () => {
+    const base = { yaw: 0, pitch: 10, roll: 0 };
+    expect(scoreFacePosture(base, base).score).toBe(100);
+    const tilted = scoreFacePosture({ ...base, roll: 15 }, base);
+    expect(tilted.issues).toContain('head tilt');
+    expect(tilted.score).toBeLessThan(80);
+    expect(scoreFacePosture({ ...base, pitch: 45 }, base).issues).toContain('head angle');
+    expect(scoreFacePosture({ ...base, yaw: 40 }, base).score).toBeNull();
   });
   it('computes distances and angles', () => {
     expect(distance({ x: 0, y: 0 }, { x: 3, y: 4 })).toBe(5);

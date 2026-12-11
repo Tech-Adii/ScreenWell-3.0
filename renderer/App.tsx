@@ -21,7 +21,7 @@ import {
 import { Snapshot, Settings as SettingsType } from '../shared/types';
 
 import { Brand } from './components';
-import { useAppearance } from './useAppearance';
+import { useAppearance, useSystemDark } from './useAppearance';
 import { AmbientScene } from './MotionGraphics';
 import Profile from './Profile';
 import Home from './Home';
@@ -151,9 +151,11 @@ export default function App() {
       }
     };
     document.addEventListener('keydown', activity);
+    window.addEventListener('pointerdown', activity);
     return () => {
       clearInterval(id);
       document.removeEventListener('keydown', activity);
+      window.removeEventListener('pointerdown', activity);
     };
   }, []);
   useEffect(() => {
@@ -221,6 +223,7 @@ export default function App() {
     return window.screenwell.onChange(setData);
   }, []);
   useAppearance(data?.settings ?? defaults);
+  const systemDark = useSystemDark();
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if (
@@ -253,6 +256,8 @@ export default function App() {
   );
   const selection = useMemo(() => studyVisionSelection(data?.study), [data?.study]);
   const vision = useVision(effectiveSettings, selection);
+  const darkTheme =
+    data?.settings.theme === 'dark' || (data?.settings.theme === 'system' && systemDark);
   useEffect(() => {
     const session = data?.study;
     if (!hasStudy(session) || !effectiveSettings.cameraConsent) {
@@ -455,11 +460,11 @@ export default function App() {
               onClick={() =>
                 void save({
                   ...data.settings,
-                  theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark',
+                  theme: darkTheme ? 'light' : 'dark',
                 })
               }
             >
-              {document.documentElement.dataset.theme === 'dark' ? (
+              {darkTheme ? (
                 <Sun size={19} />
               ) : (
                 <Moon size={19} />

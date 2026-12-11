@@ -1,0 +1,105 @@
+name: Publish ScreenWell release
+
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-tag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Match the tag to the app version
+        run: test "$GITHUB_REF" = "refs/tags/v$(jq -er .version package.json)"
+
+  linux:
+    needs: check-tag
+    permissions:
+      contents: write
+    uses: ./.github/workflows/linux-preview.yml
+
+  macos:
+    needs: check-tag
+    permissions:
+      contents: write
+    uses: ./.github/workflows/macos-preview.yml
+
+  windows:
+    needs: check-tag
+    uses: ./.github/workflows/windows-release.yml
+
+  publish:
+    needs: [linux, macos, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ScreenWell-*
+          path: packages
+      - name: Verify checksums and publish installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(jq -er .version package.json)"
+          tag="v$version"
+          mkdir release-assets
+          assets="$PWD/release-assets"
+
+          (
+            cd packages/ScreenWell-linux-x64
+            sha256sum --check LINUX-SHA256SUMS.txt
+            cp "ScreenWell-$version-linux-amd64.deb" "ScreenWell-$version-linux-x64.AppImage" LINUX-SHA256SUMS.txt "$assets/"
+          )
+          (
+            cd packages/ScreenWell-windows-x64
+            sha256sum --check SHA256SUMS.txt
+            cp "ScreenWell-$version-Setup.exe" SHA256SUMS.txt "$assets/"
+          )
+          for arch in arm64 x64; do
+            (
+              cd "packages/ScreenWell-mac-$arch-preview"
+              base="ScreenWell-$version-mac-$arch"
+              jq -er --arg arch "$arch" --arg version "$version" --arg dmg "$base.dmg" '
+                select(.arch == $arch and .version == $version and .signatureVerified and .nativeUiVerified and .diskImageLaunchVerified)
+                | .artifacts[] | select(.name == $dmg) | "\(.sha256)  \(.name)"
+              ' "MAC-VALIDATION-$arch.json" > dmg.sha256
+              sha256sum --check dmg.sha256
+              sha256sum --check "MAC-PKG-$arch.sha256"
+              cp "$base.dmg" "$base.pkg" "$assets/"
+              cat dmg.sha256 "MAC-PKG-$arch.sha256" >> "$assets/MAC-SHA256SUMS.txt"
+            )
+          done
+
+          if release_draft="$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [[ "$release_draft" == false ]]; then
+              printf 'Release %s is already published.\n' "$tag"
+              exit 0
+            fi
+          else
+            gh release create "$tag" --verify-tag --draft --title "ScreenWell $version" --notes-file - <<EOF
+          | Platform | Download |
+          | --- | --- |
+          | Linux x64 | ScreenWell-$version-linux-amd64.deb for Debian and Ubuntu, or ScreenWell-$version-linux-x64.AppImage for other compatible desktops |
+          | Apple Silicon Mac | ScreenWell-$version-mac-arm64.dmg or ScreenWell-$version-mac-arm64.pkg |
+          | Intel Mac | ScreenWell-$version-mac-x64.dmg or ScreenWell-$version-mac-x64.pkg |
+          | Windows x64 | ScreenWell-$version-Setup.exe |
+
+          The Mac builds are ad-hoc signed and have no Apple notarization. Gatekeeper may block them on some MacBooks. See the [Mac install guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag/MAC-README.md) and [Linux install guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag/LINUX-README.md).
+
+          See the [changelog]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag/CHANGELOG.md) for this version's changes.
+          EOF
+          fi
+          gh release upload "$tag" "$assets"/* --clobber
+          gh release edit "$tag" --draft=false
