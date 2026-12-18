@@ -21,6 +21,7 @@ import { visionConfig as cfg } from '../vision/config';
 import { poseModels } from '../vision/models';
 import { Dwell } from '../vision/posture';
 import { acquireCamera } from '../vision/acquire';
+import type { MotionFrame } from '../vision/movement';
 const initial: VisionMetrics = {
   blinksPerMinute: null,
   totalBlinks: 0,
@@ -88,6 +89,7 @@ export function useVision(
   const tracker = useRef(new BlinkTracker());
   const generation = useRef(0);
   const starting = useRef(false);
+  const exercise = useRef<((frame: MotionFrame) => void) | null>(null);
   const stop = useCallback(() => {
     generation.current++;
     starting.current = false;
@@ -222,6 +224,7 @@ export function useVision(
       w.onmessage = (
         e: MessageEvent<{
           kind: string;
+          motion?: MotionFrame;
           confidence?: number | null;
           message?: string;
           ear: number | null;
@@ -254,12 +257,13 @@ export function useVision(
           lastFrameResult.current = Date.now();
           if (startupTimeout.current) clearTimeout(startupTimeout.current);
           setLoading(false);
-          if (selected.current.blinks && !latest.current.blinkThreshold) {
+          if (!exercise.current && selected.current.blinks && !latest.current.blinkThreshold) {
             calibrationAt.current = Date.now();
             samples.current = [];
             lastCalibrationLeft.current = 10;
             setCalibration(10);
           }
+          let lastExerciseFrame = -1;
           interval.current = setInterval(() => {
             if (Date.now() - lastFrameResult.current > 8000) {
               stop();
@@ -270,6 +274,13 @@ export function useVision(
             }
             const v = capture.current;
             if (!v || v.readyState < 2 || busy.current) return;
+            const practice = !!exercise.current;
+            if (practice) {
+              const decoded = v.getVideoPlaybackQuality().totalVideoFrames;
+              if (decoded === lastExerciseFrame) return;
+              lastExerciseFrame = decoded;
+            }
+            const timestamp = performance.now();
             busy.current = true;
             void createImageBitmap(v, { resizeWidth: cfg.width })
               .then((bitmap) => {
@@ -279,7 +290,7 @@ export function useVision(
                   return;
                 }
                 worker.current.postMessage(
-                  { kind: 'frame', bitmap, timestamp: performance.now() },
+                  { kind: 'frame', bitmap, timestamp, exercise: practice },
                   [bitmap],
                 );
               })
@@ -292,6 +303,11 @@ export function useVision(
         if (result.kind !== 'result') return;
         lastFrameResult.current = Date.now();
         busy.current = false;
+        if (result.motion) {
+          exercise.current?.(result.motion);
+          return;
+        }
+        if (exercise.current) return;
         const now = Date.now();
         const calibrationStep = position.current;
         if (calibrationStep) {
@@ -609,6 +625,7 @@ export function useVision(
     }
   };
   return {
+    exercise,
     on,
     loading,
     error,

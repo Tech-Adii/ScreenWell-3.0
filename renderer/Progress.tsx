@@ -25,7 +25,7 @@ import {
 import { CardHeading, Empty } from './components';
 import { useSystemReducedMotion } from './useAppearance';
 function Progress({ data }: { data: Snapshot }) {
-  const [days, setDays] = useState(7),
+  const [days, setDays] = useState(data.demo ? 12 : 7),
     [status, setStatus] = useState(''),
     [exporting, setExporting] = useState(false);
   const systemReduced = useSystemReducedMotion();
@@ -33,6 +33,9 @@ function Progress({ data }: { data: Snapshot }) {
     !data.settings.reducedMotion && data.settings.motionLevel !== 'off' && !systemReduced;
   const today = dailySummary(data.events, data.settings);
   const week = weekSummary(data.events, data.settings, Date.now(), days);
+  const repSets = data.events.filter(
+    (e) => e.type === 'exercise-reps' && week.some((d) => d.day === e.day),
+  );
   const hasBreaksOrWater = week.some((day) => day.breaks > 0 || day.water > 0);
   const hasHabitScore = week.some((day) => day.score !== null);
   const focusTotal = week.reduce((sum, day) => sum + day.focusMinutes, 0);
@@ -84,6 +87,7 @@ function Progress({ data }: { data: Snapshot }) {
           >
             <option value={1}>Today</option>
             <option value={7}>Last 7 days</option>
+            {data.demo && <option value={12}>Last 12 days</option>}
             <option value={30}>Last 30 days</option>
           </select>
           <button
@@ -474,6 +478,21 @@ function Progress({ data }: { data: Snapshot }) {
           </small>
         </div>
       </section>
+      {repSets.length > 0 && (
+        <section className="card">
+          <CardHeading eyebrow={period.toUpperCase()} title="Camera-counted exercises" />
+          {[...new Set(repSets.map((e) => e.detail))].map((name) => {
+            const sets = repSets.filter((e) => e.detail === name);
+            return (
+              <p key={name}>
+                {name} · {sets.reduce((n, e) => n + e.value, 0)} reps across {sets.length}{' '}
+                {sets.length === 1 ? 'set' : 'sets'}
+              </p>
+            );
+          })}
+          <small>Estimates from completed sets only.</small>
+        </section>
+      )}
       <div className="section-title">
         <h2>Little milestones</h2>
         <span>Encouragement, without the pressure.</span>

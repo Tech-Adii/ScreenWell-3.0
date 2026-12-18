@@ -4,6 +4,8 @@ ScreenWell is a local, offline application. There is no account, analytics, tele
 
 ## Stored locally
 
+The optional camera rep counter stores the exercise name, completion time and rep count for completed sets. Its starting position and motion landmarks stay in memory. It skips sitting posture and blink logging during the set. The counter stops a camera it started when the set ends or the dialog closes. A camera already running before practice resumes its previous checks.
+
 The SQLite database is `screenwell.sqlite` inside Electron's ScreenWell user-data directory under the current Windows user's AppData. Its exact location is shown in **Privacy & purpose**. It stores:
 
 - Name and optional profile answers, reminder/accessibility preferences, explicit camera consent, numerical calibration, scheduler deadlines and focus state.
@@ -40,7 +42,9 @@ The privacy screen reports blocked request attempts. It does not invent a networ
 
 **Your progress** exports CSV or PDF to a user-chosen local path. PDFs use a bundled font. CSV cells are quoted and formula prefixes are neutralised. Exported files are outside the app's history and remain until you delete them yourself.
 
-**Profile → Delete all my data** asks once, then deletes your profile and optional photo, desk checklist, prior daily plans, events, calibration, and local feedback; clears SQLite WAL contents; vacuums the database; disables start-with-Windows; stops the camera; and returns to onboarding. It cannot erase copies in exports, backups, or operating-system storage snapshots. Demo data uses an in-memory database and cannot overwrite personal history. Deleting all data while in demo also clears the personal database.
+**Profile → Delete all my data** asks once, then deletes your profile and optional photo, desk checklist, prior daily plans, events, calibration, and local feedback. It clears SQLite WAL contents, vacuums the database, disables start-with-Windows, stops the camera and returns to onboarding. It cannot erase copies in exports, backups or operating-system storage snapshots.
+
+**Settings → Start mentor demo** opens an in-memory sample profile with camera access off. Demo mode retains your appearance and sound preferences for the presentation. Personal data deletion is disabled during the demo. Leaving discards sample activity and restores your personal profile. Sample reports you export remain on disk.
 
 Feedback is never sent to anyone. You can view local feedback in SQLite if you choose; no service receives it. No special-category inferences are made from optional demographic answers.
 

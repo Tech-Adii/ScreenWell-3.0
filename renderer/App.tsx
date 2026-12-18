@@ -344,6 +344,14 @@ export default function App() {
       run: () => setBreathing(true),
     },
     {
+      id: 'mentor-demo',
+      title: 'Mentor demo',
+      detail: 'Show sample progress and preview reminders in Settings.',
+      keywords: 'presentation demonstration sample activity mentor',
+      icon: Palette,
+      run: () => setPage('Settings'),
+    },
+    {
       id: 'appearance',
       title: 'Personalise your theme',
       detail: 'Colour stories, custom palettes and motion.',
@@ -484,10 +492,11 @@ export default function App() {
         {data.demo && (
           <div className="demo-banner">
             <span>DEMO MODE · sample activity · your real data is untouched</span>
+            {page !== 'Settings' && <button onClick={() => setPage('Settings')}>Demo controls</button>}
             <button onClick={() => void window.screenwell.demo(false)}>Leave demo mode</button>
           </div>
         )}
-        <main id="main" tabIndex={-1} key={page}>
+        <main id="main" tabIndex={-1} key={page === 'Privacy' ? page : page + String(data.demo)}>
           {hasStudy(data.study) && page !== 'Study session' && page !== 'Home' && (
             <div className="session-active-ribbon">
               <BookOpen size={17} />
@@ -531,12 +540,19 @@ export default function App() {
             />
           ) : page === 'Profile' ? (
             <Profile
+              demo={data.demo}
               settings={data.settings}
               save={save}
               remove={() => void window.screenwell.deleteData().then(setData)}
             />
           ) : page === 'Settings' ? (
-            <Settings settings={data.settings} save={save} openTutorial={openTutorial} />
+            <Settings
+              settings={data.settings}
+              save={save}
+              openTutorial={openTutorial}
+              demo={data.demo}
+              navigate={setPage}
+            />
           ) : page === 'Privacy' ? (
             <Privacy data={data} />
           ) : page === 'Desk setup' ? (
@@ -548,7 +564,7 @@ export default function App() {
           ) : page === 'Your progress' ? (
             <Progress data={data} />
           ) : page === 'Move & reset' ? (
-            <Exercises data={data} start={(items) => void startRoutine(items)} />
+            <Exercises data={data} vision={vision} save={save} start={(items) => void startRoutine(items)} />
           ) : page === 'Eye Rest' ? (
             <EyeRest start={(items) => void startRoutine(items)} />
           ) : page === 'Stories' ? (

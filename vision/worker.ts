@@ -5,6 +5,7 @@ import { FacePostureFilter, PostureFilter, ProximityFilter } from './posture';
 import { poseModels } from './models';
 import { visionConfig as cfg } from './config';
 import { signalConfidence } from './confidence';
+import type { MotionFrame } from './movement';
 let face: FaceLandmarker | null = null,
   pose: PoseLandmarker | null = null,
   settings: Settings;
@@ -20,7 +21,7 @@ let previousFace: { x: number; y: number; size: number } | null = null,
 type Message =
   | { kind: 'init'; settings: Settings; selection?: VisionSelection }
   | { kind: 'settings'; settings: Settings; selection?: VisionSelection }
-  | { kind: 'frame'; bitmap: ImageBitmap; timestamp: number };
+  | { kind: 'frame'; bitmap: ImageBitmap; timestamp: number; exercise?: boolean };
 self.onmessage = async (event: MessageEvent<Message>) => {
   const m = event.data;
   try {
@@ -171,6 +172,27 @@ self.onmessage = async (event: MessageEvent<Message>) => {
       Math.hypot((largest[1].x - body[0].x) * aspect, largest[1].y - body[0].y) <
         Math.min(0.18, measured.faceHeight * 0.48);
     const reliable = quality === 'clear';
+    if (m.exercise) {
+      // Exercise poses must never count against sitting posture or enter blink history.
+      const a = world[11],
+        b = world[12];
+      const motion: MotionFrame = {
+        time: m.timestamp,
+        quality,
+        aspect,
+        multiple: f.faceLandmarks.length > 1,
+        face: reliable ? measured : null,
+        nose: largest?.[1],
+        eyes: reliable && largest ? [largest[33], largest[263]] : undefined,
+        joints: reliable && matched && (body[0].visibility ?? 0) >= 0.65 ? body.slice(11, 15) : [],
+        torsoYaw:
+          a && b
+            ? (Math.atan2((a.z - b.z) * Math.sign(a.x - b.x), Math.abs(a.x - b.x)) * 180) / Math.PI
+            : undefined,
+      };
+      self.postMessage({ kind: 'result', motion });
+      return;
+    }
     const baseline =
       selection.posture && reliable && matched
         ? measurePosture(largest, body, world, measured, aspect)

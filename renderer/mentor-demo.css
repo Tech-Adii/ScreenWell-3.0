@@ -1,0 +1,56 @@
+.mentor-panel {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(110deg, var(--accent-soft), var(--surface) 78%);
+  padding: 22px 24px;
+  margin-bottom: 16px;
+}
+.mentor-overview,
+.mentor-buttons {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.mentor-icon {
+  background: var(--surface);
+  color: var(--accent-ink);
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  height: 48px;
+}
+.mentor-overview h2 {
+  margin: 0 0 4px;
+}
+.mentor-overview p {
+  margin: 0;
+  font-size: 15px;
+  max-width: 620px;
+}
+.mentor-overview small {
+  color: var(--muted);
+  display: block;
+  margin-top: 4px;
+}
+.mentor-overview button {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.mentor-buttons {
+  flex-wrap: wrap;
+  margin-top: 18px;
+  gap: 10px;
+}
+@media (max-width: 1080px) {
+  .mentor-overview {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .mentor-overview div {
+    flex: 1 1 70%;
+  }
+  .mentor-overview button {
+    margin-left: 60px;
+  }
+}

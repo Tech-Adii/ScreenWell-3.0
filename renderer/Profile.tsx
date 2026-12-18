@@ -5,10 +5,12 @@ import { Settings } from '../shared/types';
 import { ProfilePhoto } from './ProfilePhoto';
 import { Toggle } from './components';
 export default function Profile({
+  demo,
   settings,
   save,
   remove,
 }: {
+  demo: boolean;
   settings: Settings;
   save: (s: Settings) => Promise<void>;
   remove: () => void;
@@ -232,13 +234,15 @@ export default function Profile({
           <Check size={17} />
         </button>
       </section>
-      <section className="card danger-zone">
-        <h2>Your data, your choice</h2>
-        <p>Delete your profile, history, feedback, and calibration from this computer.</p>
-        <button className="danger-button" onClick={remove}>
-          Delete all my data
-        </button>
-      </section>
+      {!demo && (
+        <section className="card danger-zone">
+          <h2>Your data, your choice</h2>
+          <p>Delete your profile, history, feedback, and calibration from this computer.</p>
+          <button className="danger-button" onClick={remove}>
+            Delete all my data
+          </button>
+        </section>
+      )}
     </div>
   );
 }

@@ -1,5 +1,16 @@
 # ScreenWell changelog
 
+## 3.1.1 — Mentor demo in Settings
+
+- Open a 12-day sample progress dashboard from Settings. Preview break and water reminders or jump to exercises from Demo controls.
+- Keep demo records in memory, start with the camera off and disable personal data deletion in the demo.
+
+## 3.1.0 — Camera rep counter
+
+- Add optional camera practice for shoulder shrugs, side arm raises, head turns and side tilts in Move & reset.
+- Check for a steady starting position, movement, hold and controlled return. Offer live cues and optional offline narration.
+- Show completed sets and estimated repetition counts in Your progress. Exclude exercise frames from sitting posture and blink summaries.
+
 ## 3.0.0 — Posture Coach and idle-aware study
 
 - Add an optional floating Posture Coach with a live score, camera status, and distance cues.

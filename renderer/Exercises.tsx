@@ -5,6 +5,8 @@ import { Exercise, ExerciseGroup, coachRoutine, exercises } from './exerciseLibr
 import ExerciseArt from './ExerciseArt';
 import { useDialog } from './useDialog';
 import { speakOffline } from './speech';
+import MovementPractice from './MovementPractice';
+import type { VisionController } from './useVision';
 export function RoutinePlayer({
   items,
   data,
@@ -156,8 +158,12 @@ export function RoutinePlayer({
 export default function Exercises({
   data,
   start,
+  vision,
+  save,
 }: {
   data: Snapshot;
+  vision: VisionController;
+  save: (settings: Snapshot['settings']) => Promise<void>;
   start: (items: Exercise[]) => void;
 }) {
   const [group, setGroup] = useState<ExerciseGroup | 'All'>('All'),
@@ -173,6 +179,7 @@ export default function Exercises({
         <h1>Move a little. Reset a little.</h1>
         <p>A few easy movements to make a little room in your day.</p>
       </div>
+      <MovementPractice data={data} vision={vision} save={save} />
       <section className="coach-card">
         <div>
           <span className="tag">

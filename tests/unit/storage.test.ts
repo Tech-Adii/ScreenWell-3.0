@@ -69,6 +69,15 @@ describe('local SQLite storage', () => {
     const real = new Store(':memory:'),
       demo = new Store(':memory:');
     seedDemo(demo, defaults);
+    const days = [...new Set(demo.events().map((e) => e.day))];
+    expect(days).toHaveLength(12);
+    for (const day of days.slice(0, -1)) {
+      const rows = demo.events().filter((e) => e.day === day);
+      const focus = rows.filter((e) => e.type === 'focus-complete');
+      expect([120, 180, 240]).toContain(focus.reduce((n, e) => n + e.value, 0));
+      expect(rows.some((e) => e.type === 'exercise-reps')).toBe(true);
+    }
+    expect(demo.events().every((e) => e.at <= Date.now())).toBe(true);
     expect(demo.events().length).toBeGreaterThan(50);
     expect(demo.events().every((e) => e.detail.startsWith('DEMO:'))).toBe(true);
     expect(real.events()).toEqual([]);

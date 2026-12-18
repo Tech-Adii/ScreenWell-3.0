@@ -2,7 +2,7 @@
 
 <img src="assets/public/icon.png" width="128" height="128" alt="ScreenWell Logo" />
 
-# ScreenWell 3.0
+# ScreenWell 3.1.1
 
 ### **Rest your eyes. Reset your posture. Reclaim your focus.**
 
@@ -10,14 +10,14 @@
 
 *Created for the **Applied Design Thinking Lab (CS238DL)** · Supporting **UN SDG 3: Good Health and Well-Being**.*
 
-[![Release](https://img.shields.io/badge/Release-v3.0.0-38bdf8?style=flat-square&logo=github)](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.0.0)
+[![Release](https://img.shields.io/badge/Release-v3.1.1-38bdf8?style=flat-square&logo=github)](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.1.1)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-blue?style=flat-square)](#-quick-start--installation)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25%20Offline%20%7C%20Zero%20Telemetry-10b981?style=flat-square)](#-radical-privacy--offline-first-architecture)
 [![License](https://img.shields.io/badge/License-MIT-amber?style=flat-square)](LICENSE)
 [![Tests](https://img.shields.io/badge/Tests-Windows%20%7C%20Ubuntu-8b5cf6?style=flat-square)](VALIDATION.md)
 [![MediaPipe](https://img.shields.io/badge/AI-On--Device%20MediaPipe%20WASM-ff6f00?style=flat-square)](#-smart-on-device-vision-engine)
 
-[Windows download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.0.0) • [Linux download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.0.0) • [Mac download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.0.0) • [Key features](#-core-capabilities) • [Architecture](#-radical-privacy--offline-first-architecture) • [Quick start](#-quick-start--installation)
+[Windows download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.1.1) • [Linux download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.1.1) • [Mac download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.1.1) • [Key features](#-core-capabilities) • [Architecture](#-radical-privacy--offline-first-architecture) • [Quick start](#-quick-start--installation)
 
 </div>
 
@@ -53,6 +53,17 @@ ScreenWell was developed following the rigorous **Design Thinking Framework** (E
 ---
 
 ## ✨ Core Capabilities
+
+### Camera rep counter in 3.1
+
+Open **Move & reset ? Choose exercise** outside an active study plan. The timed routines also work with the camera off.
+
+1. Choose shoulder shrugs, side arm raises, side tilts or head turns. Enable camera controls if needed, then select **Start camera & count** or **Use current camera**.
+2. Keep one face and both shoulders visible in steady front lighting. Keep both elbows visible for arm raises. Face forward and stay still for about two seconds.
+3. Follow the cue, hold briefly and return to the starting position. Shrugs and arm raises require three full repetitions. Head movements require one return on each side. Only move within your comfortable range. Stop if you feel pain.
+4. If you move your seat or camera, use **Reset starting position**. This retains completed reps. Tracking interruptions discard the partial rep. Completed sets appear under **Your progress**.
+
+This is a camera-based estimate of a movement pattern. A single frontal camera can miss movement in depth or confuse other motion with a repetition. The app does not certify exercise form. Use timed routines when the counter cannot see your movement reliably.
 
 ### Getting started in 1.15
 
@@ -105,7 +116,7 @@ ScreenWell runs bundled **MediaPipe Tasks Vision** models in a local Web Worker.
 ### 📊 Local Analytics, Export & Mentor Demo
 * **Habit score** uses weights of 40 for completed breaks, 30 for hydration, 20 for observed posture, and 10 for observed blinks. When camera readings are absent, the app rescales the available weights.
 * **Local PDF and CSV reports** show your progress and activity history. CSV export handles text that could otherwise be interpreted as a spreadsheet formula.
-* **Mentor Demo Mode**: Switch to an isolated, in-memory synthetic dataset with pre-seeded study sessions, hydration logs, and posture check-ins for classroom presentations and evaluations without touching personal records.
+* **Mentor demo** — In version 3.1.1, select **Settings → Start mentor demo**. The progress charts open with 12 days of labelled sample activity. Use **Demo controls** to show exercises or preview reminders. **Leave demo mode** restores your profile and discards changes to the sample activity.
 
 ---
 
@@ -179,7 +190,7 @@ ScreenWell/
 ├── shared/             # Type-safe IPC contracts, default configurations, and Zod schemas
 ├── assets/             # Bundled MediaPipe models, WASM binaries, Nunito Sans fonts, app icons, chimes
 ├── scripts/            # Asset prepackagers, licenses auditor, offline verification, and setup builders
-├── tests/              # Vitest unit test suite (118 tests) & Playwright desktop UI scenarios (22 tests)
+├── tests/              # Vitest unit tests and Playwright desktop scenarios
 ├── release/            # Generated packages and verification records after a local build
 ├── DECISIONS.md        # Engineering decisions and rationale
 ├── PRIVACY.md          # Comprehensive data storage and memory lifecycle disclosures
@@ -193,24 +204,24 @@ ScreenWell/
 ## 🚀 Quick Start & Installation
 
 ### Windows x64
-1. Download and open `ScreenWell-3.0.0-Setup.exe`. [Download Windows Setup](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.0.0/ScreenWell-3.0.0-Setup.exe)
+1. Download and open `ScreenWell-3.1.1-Setup.exe`. [Download Windows Setup](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.1.1/ScreenWell-3.1.1-Setup.exe)
 2. Run the installer. It installs locally for your Windows user profile without requiring administrator privileges.
 3. Launch ScreenWell from your desktop shortcut or Start menu. If upgrading, quit the older copy from its tray menu before starting Setup.
 
-The setup is unsigned. Windows Smart App Control can block it on protected PCs. [Package checksum](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.0.0/SHA256SUMS.txt)
+The setup is unsigned. Windows Smart App Control can block it on protected PCs. [Package checksum](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.1.1/SHA256SUMS.txt)
 
 ### Linux x64 preview
 
-Pick the `.deb` for Ubuntu or Debian, or the AppImage for another compatible desktop. The Linux build targets 64-bit Intel and AMD processors. [Linux release](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.0.0)
+Pick the `.deb` for Ubuntu or Debian, or the AppImage for another compatible desktop. The Linux build targets 64-bit Intel and AMD processors. [Linux release](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.1.1)
 
-- **Ubuntu or Debian**. Download the `.deb`, open it in your desktop's software installer, and click **Install**. Open **ScreenWell** from the applications menu. [Download the .deb](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.0.0/ScreenWell-3.0.0-linux-amd64.deb)
+- **Ubuntu or Debian**. Download the `.deb`, open it in your desktop's software installer, and click **Install**. Open **ScreenWell** from the applications menu. [Download the .deb](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.1.1/ScreenWell-3.1.1-linux-amd64.deb)
 - **AppImage**. In the file's properties, allow it to run as a program, then open it. [Linux install guide](LINUX-README.md)
 
 Minimize ScreenWell to keep tracking and reminders running. On Linux, closing the window quits the app and saves your active study session for later. Tray and popup behavior varies by desktop.
 
 ### macOS preview (Apple Silicon and Intel)
 
-Open **Apple menu → About This Mac** to check your chip. Download and open the matching `.pkg`, then follow the Installer prompts. ScreenWell appears in **Applications**. [Apple Silicon installer](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.0.0/ScreenWell-3.0.0-mac-arm64.pkg) · [Intel installer](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.0.0/ScreenWell-3.0.0-mac-x64.pkg)
+Open **Apple menu → About This Mac** to check your chip. Download and open the matching `.pkg`, then follow the Installer prompts. ScreenWell appears in **Applications**. [Apple Silicon installer](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.1.1/ScreenWell-3.1.1-mac-arm64.pkg) · [Intel installer](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.1.1/ScreenWell-3.1.1-mac-x64.pkg)
 
 Check the release notes for Apple notarization status. macOS security settings may block ad-hoc signed previews, including on managed devices. [Mac guide](MAC-README.md)
 ---
@@ -242,7 +253,7 @@ npm run dev
 ScreenWell enforces strict static analysis, unit testing, and desktop automation before any release:
 
 ```powershell
-# Run the 118 unit tests (scheduler, vision geometry, SQLite storage, score formula)
+# Run the 170 unit tests (scheduler, vision geometry, SQLite storage, score formula)
 npm test
 
 # Run code style & static analysis
@@ -278,6 +289,10 @@ npm run dist:setup:signed
 
 ## 🔬 Validation & Reliability Record
 
+ScreenWell 3.1.1 passed 170 unit tests, including 32 movement tests. See the [release workflow](https://github.com/Tech-Adii/ScreenWell-3.0/actions/workflows/release.yml) for installer checks.
+
+### Earlier platform checks
+
 - **Windows 11 x64** passed 118 unit tests, 22 desktop scenarios, and installer checks for offline launch, upgrade, and uninstall.
 - **Ubuntu 24.04 x64** passed 118 unit tests. The installed Debian package and extracted AppImage passed offline desktop checks. The Debian package also passed a minimized-camera test with synthetic video. [Linux workflow results](https://github.com/Tech-Adii/ScreenWell/actions/runs/45415738046)
 - **macOS 26** passed 118 unit tests on Apple Silicon and Intel. Both corrected previews launched from their disk images and ran a study session offline with the camera off. [macOS verification](https://github.com/Tech-Adii/ScreenWell/actions/runs/45431360600)
@@ -294,7 +309,7 @@ Explore the complete engineering and research documentation:
 * 🩺 **[WELLNESS-GUIDANCE.md](WELLNESS-GUIDANCE.md)**: Clinical scope, American Academy of Ophthalmology (AAO) computer vision references, and Mayo Clinic desk stretch guidelines.
 * 🎭 **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)**: Complete step-by-step walkthrough script for mentors, reviewers, and evaluators.
 * **[LINUX-README.md](LINUX-README.md)** and **[MAC-README.md](MAC-README.md)** cover platform-specific setup and packaging.
-* 📜 **[CHANGELOG.md](CHANGELOG.md)**: Complete release history detailing features from v1.0.0 through v3.0.0.
+* 📜 **[CHANGELOG.md](CHANGELOG.md)**: Complete release history detailing features from v1.0.0 through v3.1.1.
 
 ---
 

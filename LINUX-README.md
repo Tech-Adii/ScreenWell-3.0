@@ -4,10 +4,10 @@ ScreenWell uses the same study sessions, reminders, themes, and optional on-devi
 
 ## Run on Linux x64
 
-Download the preview and its SHA-256 checksums from the [Linux release](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.0.0).
+Download the preview and its SHA-256 checksums from the [Linux release](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.1.1).
 
-- **Ubuntu or Debian.** Open the `.deb` with your desktop's software installer and click **Install**. If your desktop doesn't have a graphical package installer, run `sudo apt install ./ScreenWell-3.0.0-linux-amd64.deb` in the download folder. Then open **ScreenWell** from the applications menu. [Download the .deb](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.0.0/ScreenWell-3.0.0-linux-amd64.deb)
-- **AppImage.** In the file's properties, allow it to run as a program, then open it. You can also run `chmod +x ScreenWell-3.0.0-linux-x64.AppImage` followed by `./ScreenWell-3.0.0-linux-x64.AppImage`. If Ubuntu reports a FUSE or sandbox issue, use the `.deb` on that system.
+- **Ubuntu or Debian.** Open the `.deb` with your desktop's software installer and click **Install**. If your desktop doesn't have a graphical package installer, run `sudo apt install ./ScreenWell-3.1.1-linux-amd64.deb` in the download folder. Then open **ScreenWell** from the applications menu. [Download the .deb](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.1.1/ScreenWell-3.1.1-linux-amd64.deb)
+- **AppImage.** In the file's properties, allow it to run as a program, then open it. You can also run `chmod +x ScreenWell-3.1.1-linux-x64.AppImage` followed by `./ScreenWell-3.1.1-linux-x64.AppImage`. If Ubuntu reports a FUSE or sandbox issue, use the `.deb` on that system.
 
 Minimize the app to keep study sessions and selected camera checks running. The window title shows the countdown. Tray icons, tooltips, notification placement, and which windows sit on top depend on your desktop environment. Closing the window quits ScreenWell and saves the current study session for later. The numbered Windows taskbar badge is specific to Windows.
 

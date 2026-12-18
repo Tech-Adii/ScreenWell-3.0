@@ -7,7 +7,7 @@ on:
         description: Published release tag to rebuild for macOS
         type: string
         required: true
-        default: v3.0.0
+        default: v3.1.1
 
 permissions:
   contents: read

@@ -27,7 +27,7 @@ import { Dwell } from '../vision/posture';
 import { poseModels } from '../vision/models';
 import { mayRemind } from '../engine/scheduler';
 import { themeTokens } from '../shared/appearance';
-import { dayKey } from '../shared/defaults';
+import { dayKey, defaults } from '../shared/defaults';
 import { csvReport } from '../data/reports';
 import { pdfReport } from '../data/pdf';
 import { seedDemo } from '../data/demo';
@@ -916,7 +916,7 @@ async function boot() {
   });
   handle('event', (t, v, d) => {
     const type = z
-      .enum(['break-complete', 'posture-check', 'exercise-complete', 'breathing-complete'])
+      .enum(['break-complete', 'posture-check', 'exercise-complete', 'breathing-complete', 'exercise-reps'])
       .parse(t);
     const value = z.number().min(0).max(3600).parse(v);
     const detail = z.string().max(200).parse(d);
@@ -1153,16 +1153,22 @@ async function boot() {
       persist();
       store = new Store(':memory:');
       const settings = {
-        ...state.settings,
+        ...defaults,
+        theme: state.settings.theme,
+        palette: state.settings.palette,
+        primaryColor: state.settings.primaryColor,
+        companionColor: state.settings.companionColor,
+        fontScale: state.settings.fontScale,
+        reducedMotion: state.settings.reducedMotion,
+        contrast: state.settings.contrast,
+        motionLevel: state.settings.motionLevel,
+        ambientEffects: state.settings.ambientEffects,
+        sound: state.settings.sound,
         name: 'Alex',
-        profilePhoto: null,
         onboarded: true,
-        cameraConsent: false,
-        baseline: null,
-        distanceBaseline: null,
-        blinkThreshold: null,
         quietEnabled: false,
-        startAtLogin: false,
+        activeStart: '00:00',
+        activeEnd: '00:00',
       };
       state.settings = settings;
       state.engine = createEngine(settings);
@@ -1207,6 +1213,7 @@ async function boot() {
     }
   });
   handle('delete-data', async () => {
+    if (state.demo) return snapshot();
     const result = await dialog.showMessageBox(win, {
       type: 'warning',
       title: 'Delete your ScreenWell data?',
@@ -1216,13 +1223,8 @@ async function boot() {
       defaultId: 0,
       cancelId: 0,
     });
-    if (result.response === 1) {
+    if (result.response === 1 && !state.demo) {
       stopCamera();
-      if (state.demo) {
-        store.close();
-        store = realStore;
-        state.demo = false;
-      }
       updateLogin(false);
       store.clear();
       const s = store.settings();

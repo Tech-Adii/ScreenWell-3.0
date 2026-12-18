@@ -6,11 +6,17 @@ import { AppearanceStudio, appearanceKeys } from './AppearanceStudio';
 import { speakOffline, stopSpeech } from './speech';
 import { useOfflineVoices } from './useOfflineVoices';
 import { useEffect } from 'react';
+import { Presentation } from 'lucide-react';
+import './mentor-demo.css';
 export default function Settings({
+  demo,
+  navigate,
   settings,
   save,
   openTutorial,
 }: {
+  demo: boolean;
+  navigate: (page: 'Your progress' | 'Move & reset') => void;
   openTutorial: () => void;
   settings: SettingsType;
   save: (s: SettingsType) => Promise<void>;
@@ -19,6 +25,27 @@ export default function Settings({
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const voices = useOfflineVoices('en');
+  const [demoError, setDemoError] = useState('');
+  async function present(action: 'start' | 'exit' | 'water' | 'break') {
+    setBusy(true);
+    setDemoError('');
+    try {
+      if (action === 'start' || action === 'exit') {
+        const result = await window.screenwell.demo(action === 'start');
+        if (result.demo) navigate('Your progress');
+      } else {
+        const result = await window.screenwell.demoReminder(action);
+        if (result.engine.pending?.type !== action)
+          setDemoError(
+            'This reminder is paused. Check demo reminder settings or leave and restart the demo.',
+          );
+      }
+    } catch {
+      setDemoError('Could not open this demo action. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
   // Follow external changes (for example the header theme toggle) for fields the
   // user has not edited in this draft, instead of saving stale values over them.
   const previousSettings = useRef(settings);
@@ -73,6 +100,48 @@ export default function Settings({
         <h1>Settings</h1>
         <p>Choose what feels comfortable.</p>
       </div>
+      <section className="mentor-panel" aria-label="Mentor demo">
+        <div className="mentor-overview">
+          <span className="mentor-icon">
+            <Presentation size={26} />
+          </span>
+          <div>
+            <h2>Mentor demo</h2>
+            <p>
+              {demo
+                ? 'Present the sample charts, try a guided exercise or show a reminder. Leaving discards demo changes.'
+                : 'Show 12 days of sample study time, blinks, posture, water and exercises. Your personal history stays separate.'}
+            </p>
+            {!demo && (
+              <small>Starts with the camera off and pauses any current study session.</small>
+            )}
+          </div>
+          <button
+            className={demo ? 'secondary' : 'primary'}
+            disabled={busy}
+            onClick={() => void present(demo ? 'exit' : 'start')}
+          >
+            {demo ? 'End presentation' : 'Start mentor demo'}
+          </button>
+        </div>
+        {demo && (
+          <div className="mentor-buttons">
+            <button className="secondary" onClick={() => navigate('Your progress')}>
+              Sample progress
+            </button>
+            <button className="secondary" onClick={() => navigate('Move & reset')}>
+              Show exercises
+            </button>
+            <button className="secondary" disabled={busy} onClick={() => void present('break')}>
+              Preview break
+            </button>
+            <button className="secondary" disabled={busy} onClick={() => void present('water')}>
+              Preview water reminder
+            </button>
+          </div>
+        )}
+        {demoError && <p role="alert">{demoError}</p>}
+      </section>
       <div className="tutorial-replay">
         <button className="secondary" onClick={openTutorial}>
           Open study tutorial

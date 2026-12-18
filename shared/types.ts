@@ -313,7 +313,7 @@ export interface ScreenWellAPI {
   water(glasses?: number): Promise<Snapshot>;
   undoWater(id: number): Promise<Snapshot>;
   event(
-    type: 'break-complete' | 'posture-check' | 'exercise-complete' | 'breathing-complete',
+    type: 'break-complete' | 'posture-check' | 'exercise-complete' | 'breathing-complete' | 'exercise-reps',
     value: number,
     detail: string,
   ): Promise<Snapshot>;

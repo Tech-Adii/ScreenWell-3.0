@@ -1,5 +1,13 @@
 # Validation record
 
+## Windows 3.1.0 camera rep counter — 17 December 2026
+
+All 170 unit tests passed, including 32 movement tests. The gradual movement test in [movement.test.ts](tests/unit/movement.test.ts) checks 108 simulated sets across four exercises, three frame rates (5, 6 and 8 fps), three shoulder widths and three movement speeds. The counter matched the expected cumulative counts after all 270 simulated repetitions. Additional cases cover jitter, brief movements, missing joints, uneven lifts, repeated sides, multiple people, frozen timestamps, zoom changes and tracking gaps.
+
+Five desktop scenarios passed on Windows. The packaged app used a blank video stream to check camera startup, privacy and rejection of empty frames. [The rep counter scenario](tests/ui/movement.spec.ts) then substituted scripted landmarks at the worker output to verify counting, saving one completed set, showing progress, and restoring an existing camera session. The other scenarios exercised all three pose models and routing to timed breaks.
+
+These are software checks. Physical webcam accuracy and spoken feedback remain unmeasured. For a hands-on check, compare manually counted repetitions with the app across camera angles, lighting conditions and users. Include stillness and unrelated movements, and record missed and extra counts separately for each exercise.
+
 ## Linux 1.14.1 shutdown fix — 26 November 2026
 
 - The stack trace from 1.14.0 matched a second quit request from the all-windows-closed callback. The earlier shutdown had already closed the database.
