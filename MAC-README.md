@@ -34,9 +34,7 @@ The app declares why it needs the camera. It only requests video after the user 
 
 The menu bar includes normal Mac application/edit/window menus. The Dock reopens the hidden main window. Command-K opens navigation. Closing the window stops the camera but leaves timers running in the menu-bar tray; Quit ScreenWell ends the app. Notification permission is managed in macOS System Settings; unknown delivery is not labelled blocked. Voice uses installed local English system voices, when available.
 
-## Before presenting to your teacher
 
-The macOS builds use separate Apple Silicon and Intel runners for signature, architecture, package-content and offline launch checks. On your Mac, test any features you plan to demonstrate that use the physical webcam, spoken audio, or other Spaces and fullscreen apps. [macOS verification run](https://github.com/Tech-Adii/ScreenWell-3.0/actions/workflows/macos-preview.yml)
 
 ## Sign and notarize a GitHub release
 
