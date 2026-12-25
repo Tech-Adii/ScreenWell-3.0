@@ -10,7 +10,13 @@ import {
   scorePosture,
   Point,
 } from '../../vision/math';
-import { Dwell, FacePostureFilter, PostureFilter, ProximityFilter } from '../../vision/posture';
+import {
+  Dwell,
+  FacePostureFilter,
+  PostureFilter,
+  ProximityFilter,
+  turnedFromBaseline,
+} from '../../vision/posture';
 import { VisionAlerts } from '../../engine/vision-alerts';
 import { defaults } from '../../shared/defaults';
 import { act, createEngine } from '../../engine/scheduler';
@@ -120,6 +126,10 @@ describe('face-only distance and stable personal calibration', () => {
       ),
     ).toBeNull();
     expect(calibratePosture(Array(12).fill(baseline), 'heavy', 500)?.model).toBe('heavy');
+    expect(
+      calibratePosture(Array(12).fill({ ...baseline, shoulderYaw: 40 }), 'full', 500),
+    ).toBeNull();
+    expect(calibratePosture(Array(12).fill({ ...baseline, lean: NaN }), 'full', 500)).toBeNull();
   });
   it('filters a one-frame spike and applies a separate release threshold', () => {
     const p = new ProximityFilter();
@@ -142,6 +152,41 @@ describe('face-only distance and stable personal calibration', () => {
   });
 });
 describe('posture reliability', () => {
+  it('checks eye height and relative head size with level shoulders, ignoring zoom alone', () => {
+    const reference = { ...baseline, eyeHeight: 0.55, headScale: 0.6 };
+    expect(scorePosture({ ...reference, headScale: 0.72 }, reference).score).toBe(100);
+    const lower = { ...reference, eyeHeight: 0.41, headPitch: 13, headScale: 0.72 };
+    expect(scorePosture(lower, reference).issues).toContain('slouching');
+    expect(scorePosture(lower, reference).issues).toContain('forward head');
+    expect(scorePosture(lower, reference).score).toBeLessThan(80);
+  });
+  it('checks current face and shoulder turns before smoothing or falling back to the face', () => {
+    const reference = { ...baseline, shoulderYaw: -3 };
+    expect(turnedFromBaseline({ ...baseline, shoulderYaw: 26 }, reference, face, distance)).toBe(
+      true,
+    );
+    expect(turnedFromBaseline(null, reference, { ...face, yaw: -29 }, distance)).toBe(true);
+    expect(turnedFromBaseline(reference, reference, face, distance)).toBe(false);
+  });
+  it('only warns on clear rates below the selected threshold and respects cooldown', () => {
+    const alerts = new VisionAlerts();
+    const config = { ...settings, lowBlinkRate: 14 };
+    const low = sample({ blinksPerMinute: 13 });
+    expect(alerts.observe(sample({}), config, 0, false, true)).toBeNull();
+    expect(alerts.observe(sample({ blinksPerMinute: 14 }), config, 100, false, true)).toBeNull();
+    expect(alerts.observe(low, config, 200, false, false)).toBeNull();
+    expect(alerts.observe(low, { ...config, lowBlinkEnabled: false }, 300, false, true)).toBeNull();
+    expect(alerts.observe({ ...low, quality: 'multiple' }, config, 400, false, true)).toBeNull();
+    expect(
+      alerts.observe({ ...low, issues: ['eyes closed'] }, config, 500, false, true),
+    ).toBeNull();
+    expect(alerts.observe(low, config, 600, false, true)).toBe('low-blink');
+    alerts.delivered('low-blink', 600);
+    expect(alerts.observe(low, config, 300599, false, true)).toBeNull();
+    expect(alerts.observe({ ...low, blinksPerMinute: 0 }, config, 300600, false, true)).toBe(
+      'low-blink',
+    );
+  });
   it('puts a sustained, clearly tilted head below the reminder threshold and recovers', () => {
     const filter = new PostureFilter();
     expect(filter.update({ ...baseline, tilt: 6 }, baseline, 100).score).toBe(100);
@@ -336,7 +381,13 @@ describe('sustained proximity alerts', () => {
         ),
       ).toBeNull();
     expect(
-      alerts.observe(sample({ posture: 70, distanceState: 'comfortable' }), config, 5000, true, false),
+      alerts.observe(
+        sample({ posture: 70, distanceState: 'comfortable' }),
+        config,
+        5000,
+        true,
+        false,
+      ),
     ).toBe('posture');
   });
   it('never produces a distance alert before a personal distance calibration', () => {

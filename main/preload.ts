@@ -14,7 +14,8 @@ const api: ScreenWellAPI = {
     return () => ipcRenderer.removeListener('speak', listener);
   },
   onReminderChime: (cb) => {
-    const listener = () => cb();
+    const listener = (_event: Electron.IpcRendererEvent, tone: Snapshot['settings']['chime']) =>
+      cb(tone);
     ipcRenderer.on('reminder-chime', listener);
     return () => ipcRenderer.removeListener('reminder-chime', listener);
   },

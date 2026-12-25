@@ -23,6 +23,10 @@ export class CameraTracking {
   private awaySince: number | null = null;
   private awayRest: AwayRest | null = null;
 
+  get missingSince(): number | null {
+    return this.awaySince;
+  }
+
   get awaySeconds(): number {
     const elapsed = (this.lastFrameAt ?? 0) - (this.awaySince ?? Infinity);
     return elapsed >= minAwayMs ? Math.floor(elapsed / 1000) : 0;

@@ -1,11 +1,15 @@
 // Wellness heuristics, not clinical measurements. Tune against consenting-user observations.
 export const visionConfig = {
   fps: 8,
+  blinkFps: 20,
+  blinkSampleGapMs: 300,
+  blinkRefractoryMs: 180,
   width: 640,
   height: 480,
   minClosedFrames: 1,
-  minBlinkMs: 50,
-  maxBlinkMs: 1200,
+  // Allow a few milliseconds of timer jitter around a 50 ms camera sample.
+  minBlinkMs: 40,
+  maxBlinkMs: 600,
   longClosureMs: 1800,
   calibrationSeconds: 10,
   calibrationMinSamples: 30,

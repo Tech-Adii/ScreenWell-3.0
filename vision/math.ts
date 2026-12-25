@@ -24,12 +24,20 @@ export function angle(a: Point, b: Point, c: Point): number | null {
 }
 export const leftEye = [33, 160, 158, 133, 153, 144];
 export const rightEye = [362, 385, 387, 263, 373, 380];
-export function faceEar(face: Point[], aspect = 4 / 3): number | null {
+export function faceEar(face: Point[], aspect = 4 / 3, height = 480): number | null {
   if (face.length < 388) return null;
-  const scaled = (indices: number[]) => indices.map((i) => ({ ...face[i], x: face[i].x * aspect }));
-  const left = eyeAspectRatio(scaled(leftEye)),
-    right = eyeAspectRatio(scaled(rightEye));
-  return left === null || right === null ? null : (left + right) / 2;
+  const scaled = (indices: number[]) =>
+    indices.map((i) => ({ x: face[i].x * aspect, y: face[i].y }));
+  const a = scaled(leftEye),
+    b = scaled(rightEye);
+  const widths = [distance(a[0], a[3]), distance(b[0], b[3])];
+  if (Math.min(...widths) * height < 12 || Math.max(...widths) > 1.7 * Math.min(...widths))
+    return null;
+  const left = eyeAspectRatio(a),
+    right = eyeAspectRatio(b);
+  if (left === null || right === null || Math.max(left, right) > 0.8) return null;
+  // Require both lids to close. One open eye must not average into a blink.
+  return Math.max(left, right);
 }
 export function faceSize(face: Point[]): number {
   if (!face.length) return 0;
@@ -55,16 +63,25 @@ export function measurePosture(
       (i) => pose[i].x < 0.015 || pose[i].x > 0.985 || pose[i].y < 0.015 || pose[i].y > 0.985,
     ) ||
     [0, 11, 12].some(
-      (i) => Math.min(pose[i].visibility ?? 0, pose[i].presence ?? 1) < cfg.minVisibility,
+      (i) => !(Math.min(pose[i].visibility ?? 0, pose[i].presence ?? 1) >= cfg.minVisibility),
     ) ||
-    [7, 8].some((i) => Math.min(pose[i].visibility ?? 0, pose[i].presence ?? 1) < 0.5)
+    [7, 8].some((i) => !(Math.min(pose[i].visibility ?? 0, pose[i].presence ?? 1) >= 0.5))
   )
     return null;
   const [nose, earL, earR, l, r] = [pose[0], pose[7], pose[8], pose[11], pose[12]];
   const width = Math.hypot((l.x - r.x) * aspect, l.y - r.y);
-  if (width < 0.06) return null;
+  if (width < 0.06 || Math.abs(l.x - r.x) * aspect < 0.8 * width) return null;
   const eyeL = face[33],
     eyeR = face[263];
+  // Project the eye midpoint onto the shoulder line's normal. Normalizing
+  // by shoulder width cancels a whole-body move toward the camera.
+  const dx = (r.x - l.x) * aspect;
+  const dy = r.y - l.y;
+  const eyeHeight =
+    (((l.y + r.y - eyeL.y - eyeR.y) * dx - (l.x + r.x - eyeL.x - eyeR.x) * aspect * dy) *
+      Math.sign(dx)) /
+    (2 * width * width);
+  if (!Number.isFinite(eyeHeight)) return null;
   const validWorld =
     world.length >= 13 &&
     [7, 8, 11, 12].every((i) => [world[i].x, world[i].y, world[i].z].every(Number.isFinite));
@@ -83,9 +100,8 @@ export function measurePosture(
   const shoulderX = validWorld ? world[12].x - world[11].x : 0;
   const shoulderZ = validWorld ? world[12].z! - world[11].z! : 0;
   const yaw = Math.atan2(shoulderZ * Math.sign(shoulderX), Math.abs(shoulderX));
-  const headSide = depth !== null
-    ? (world[7].x + world[8].x - world[11].x - world[12].x) / (2 * worldWidth)
-    : 0;
+  const headSide =
+    depth !== null ? (world[7].x + world[8].x - world[11].x - world[12].x) / (2 * worldWidth) : 0;
   return {
     faceSize: faceSize(face),
     headOffset: depth ?? ((nose.z ?? 0) - ((earL.z ?? 0) + (earR.z ?? 0)) / 2) / width,
@@ -95,6 +111,8 @@ export function measurePosture(
       (Math.atan2(eyeR.y - eyeL.y, Math.abs(eyeR.x - eyeL.x) * aspect) * 180) / Math.PI,
     lean: (((earL.x + earR.x) / 2 - (l.x + r.x) / 2) * aspect) / width,
     neckLength: (l.y + r.y - earL.y - earR.y) / 2 / width,
+    eyeHeight,
+    headScale: head ? head.faceHeight / width : undefined,
     shoulderSlope: (Math.atan2(r.y - l.y, Math.abs(r.x - l.x) * aspect) * 180) / Math.PI,
     headPitch: head?.pitch,
     worldSpace: depth !== null,
@@ -121,6 +139,16 @@ export function scorePosture(
         ? 0
         : (current.shoulderY - baseline.shoulderY) / cfg.shoulderDrop;
   const pitch = Math.abs(delta(current.headPitch, baseline.headPitch)) / 22;
+  const lowered =
+    baseline.eyeHeight && baseline.eyeHeight > 0.1
+      ? -delta(current.eyeHeight, baseline.eyeHeight) / Math.max(0.085, baseline.eyeHeight * 0.19)
+      : 0;
+  // A change in visible head size alone may indicate a turn or a zoom.
+  // Only use it when a second neck or head cue agrees.
+  const nearer =
+    baseline.headScale && current.headScale && yawChange <= 12
+      ? (current.headScale / baseline.headScale - 1) / 0.14
+      : 0;
   const worldDepth = current.worldSpace && baseline.worldSpace;
   const forward = worldDepth
     ? (current.correctedDepth !== undefined && baseline.correctedDepth !== undefined
@@ -160,14 +188,17 @@ export function scorePosture(
   const side = group([
     ['head tilt', Math.abs(current.tilt - baseline.tilt) / cfg.tiltDelta],
     ['leaning', Math.abs(current.lean - baseline.lean) / cfg.leanDelta],
-    [
-      'uneven shoulders',
-      Math.abs(delta(current.shoulderSlope, baseline.shoulderSlope)) / 12,
-    ],
+    ['uneven shoulders', Math.abs(delta(current.shoulderSlope, baseline.shoulderSlope)) / 12],
   ]);
   const forwardGroup = group([
-    [baseline.version ? 'slouching' : 'shoulder drop', neck],
-    ['forward head', forward],
+    [
+      baseline.version ? 'slouching' : 'shoulder drop',
+      Math.max(neck, Math.min(lowered, 0.5 + Math.max(0, neck, pitch))),
+    ],
+    [
+      'forward head',
+      Math.max(forward, Math.min(nearer, 0.5 + Math.max(0, lowered, pitch, forward))),
+    ],
     ['head angle', pitch],
   ]);
   const close = baseline.version
@@ -212,6 +243,8 @@ export function calibratedThreshold(samples: number[]): number | null {
   if (samples.length < cfg.calibrationMinSamples) return null;
   const sorted = [...samples].filter((v) => v > 0.05 && v < 0.8).sort((a, b) => a - b);
   if (sorted.length < cfg.calibrationMinSamples) return null;
+  // Reject mostly closed or unstable calibration instead of learning noise.
+  if (sorted[Math.floor(sorted.length * 0.75)] < 0.12 || relativeMAD(sorted) > 0.2) return null;
   return Math.max(
     0.08,
     Math.min(0.4, sorted[Math.floor(sorted.length * 0.75)] * cfg.earMultiplier),
@@ -226,6 +259,8 @@ export function medianBaseline(samples: Baseline[]): Baseline | null {
     'tilt',
     'lean',
     'neckLength',
+    'eyeHeight',
+    'headScale',
     'shoulderSlope',
     'headPitch',
     'correctedDepth',
@@ -276,7 +311,7 @@ export function measureFace(
   matrix: number[],
   aspect = 4 / 3,
 ): FaceMeasurement | null {
-  if (face.length < 388 || face.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y)))
+  if (face.length < 455 || face.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y)))
     return null;
   const angles = rotationAngles(matrix);
   if (!angles) return null;
@@ -360,8 +395,17 @@ export function calibratePosture(
   if (
     samples.length < cfg.baselineMinSamples ||
     samples.some((sample) => !!sample.worldSpace !== !!samples[0].worldSpace) ||
+    samples.some(
+      (sample) =>
+        Math.abs(sample.shoulderYaw ?? 0) > 25 ||
+        Object.values(sample).some((value) => typeof value === 'number' && !Number.isFinite(value)),
+    ) ||
     relativeMAD(samples.map((s) => s.faceSize)) > cfg.maxSizeMADRatio ||
     relativeMAD(samples.map((s) => s.neckLength ?? 0)) > 0.08 ||
+    (samples.every((s) => s.eyeHeight !== undefined) &&
+      relativeMAD(samples.map((s) => s.eyeHeight!)) > 0.08) ||
+    (samples.every((s) => s.headScale !== undefined) &&
+      relativeMAD(samples.map((s) => s.headScale!)) > 0.07) ||
     varies('tilt', 3) ||
     varies('lean', 0.04) ||
     varies('shoulderSlope', 3) ||

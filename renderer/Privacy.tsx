@@ -4,7 +4,17 @@ import {
   HardDrive,
   CameraOff,
   WifiOff,
-  Sparkles,
+  Activity,
+  CalendarClock,
+  ChartNoAxesCombined,
+  Droplets,
+  Eye,
+  Headphones,
+  Monitor,
+  Palette,
+  ScanFace,
+  House,
+  UserRound,
   MessageSquare,
   Check,
   ArrowRight,
@@ -12,43 +22,144 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { Snapshot } from '../shared/types';
-const research = [
+import './final.css';
+
+const features = [
   [
-    'Control that comes first',
-    '73.6% wanted to wait, snooze, or turn reminders off.',
-    'Every reminder offers snooze, skip, and off for today.',
+    'Home',
+    House,
+    'Daily dashboard',
+    'See today’s activity, set your priorities and focus goals, and start a guided breathing break.',
   ],
   [
-    'Space for important work',
-    '70.3% skipped breaks because of focus, workload, or classes.',
-    'Pause your study session whenever you need to stop.',
+    'Study session',
+    CalendarClock,
+    'Study planner',
+    'Choose Quick Review, Balanced Study or Practice Exam. Save up to eight profiles, repeat a plan, and preview every break.',
   ],
   [
-    'Camera that stays optional',
-    'Average webcam comfort was 2.79 / 5; 39.6% rated it 1–2.',
-    'Camera starts off. Timers, water, exercises, and reports work without it.',
+    'Study session',
+    Monitor,
+    'Study timer & step-away pause',
+    'Track your block in the background. With camera permission, pause when you leave and resume on return. Review time away during scheduled rests.',
   ],
   [
-    'The rhythm that fits',
-    '34.1% preferred 45–60 minutes; 27.5% preferred 20–30.',
-    'A 45-minute default, presets, and custom timing.',
+    'Camera',
+    Eye,
+    'Blink tracking',
+    'Calibrate your eyes, view a rolling one-minute count and set your own reminder level.',
   ],
   [
-    'Gentle nudges, real choice',
-    '39.6% preferred a pop-up with snooze/dismiss.',
-    'A dismissible, non-blocking pop-up is the default.',
+    'Camera',
+    ScanFace,
+    'Posture & distance',
+    'Compare head tilt, neck position, lean and shoulder alignment with your own baseline. Use the floating coach, switch pose models or set a distance reminder.',
   ],
   [
-    'Wellness beyond the screen',
-    '60.4% reported tired/dry eyes; 47% reported neck/shoulder discomfort.',
-    'Eye rests, posture awareness, and optional guided movements.',
+    'Eye Rest',
+    Eye,
+    'Eye exercises',
+    'Choose a timed look-away break, soft blinks, gentle gaze movements or closed-eye rest.',
   ],
   [
-    'Small habits, visible progress',
-    '45.1% wanted water reminders; 30.8% wanted daily reports.',
-    'Water logging, editable goals, local reports, and gentle milestones.',
+    'Move & reset',
+    Activity,
+    'Guided movement',
+    'Follow animated stretches or try camera-counted shoulder shrugs, arm raises, side tilts and head turns.',
   ],
-];
+  [
+    'Stories',
+    Headphones,
+    'Offline stories',
+    'Listen in English, Hindi or Kannada from the library or during a supported study break.',
+  ],
+  [
+    'Hydration',
+    Droplets,
+    'Water reminders',
+    'Set your goal, log drinks and review daily progress.',
+  ],
+  [
+    'Desk setup',
+    Monitor,
+    'Desk checklist',
+    'Review your seating, screen position and workspace. Keep your checklist on this device.',
+  ],
+  [
+    'Your progress',
+    ChartNoAxesCombined,
+    'Reports & trends',
+    'Review study time, breaks, blinks, posture, exercises and hydration. Export PDF and CSV reports.',
+  ],
+  [
+    'Settings',
+    Palette,
+    'Reminders & accessibility',
+    'Preview reminder sounds, choose offline voice guidance and adjust colours, text size, contrast and motion. Snooze, dismiss or mute reminders for the day.',
+  ],
+  [
+    'Settings',
+    FlaskConical,
+    'Mentor demo & tutorial',
+    'Explore 12 days of sample activity separately from your history, preview alerts or replay the study guide.',
+  ],
+  ['Profile', UserRound, 'Personal profile', 'Edit your profile and photo or delete local data.'],
+  [
+    'Privacy',
+    ShieldCheck,
+    'Privacy & purpose',
+    'Review storage, camera permissions, offline processing and the team behind ScreenWell.',
+  ],
+] as const;
+
+type Destination = (typeof features)[number][0];
+
+function FeatureGrid({ navigate }: { navigate?: (page: Destination) => void }) {
+  return (
+    <div className="feature-catalog">
+      {features.map(([page, Icon, title, detail]) => (
+        <section className="card" key={title}>
+          <Icon size={22} aria-hidden="true" />
+          <h2>{title}</h2>
+          <p>{detail}</p>
+          {navigate && (
+            <button className="text-button" onClick={() => navigate(page)}>
+              Open {page === 'Privacy' ? 'Privacy & purpose' : page}
+              <ArrowRight size={15} />
+            </button>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+export function Features({ navigate }: { navigate: (page: Destination) => void }) {
+  return (
+    <>
+      <div className="page-title">
+        <p className="eyebrow">SCREENWELL</p>
+        <h1>Features</h1>
+        <p>Find a tool and open it directly. Camera checks are optional.</p>
+      </div>
+      <FeatureGrid navigate={navigate} />
+    </>
+  );
+}
+
+function ProjectCredits() {
+  return (
+    <section className="card project-credits">
+      <p className="eyebrow">APPLIED DESIGN THINKING LAB · CS238DL</p>
+      <h2>Made by the ScreenWell team</h2>
+      <p>Arjun A · Balaji T · Adithya R Kulkarni · Chethan Swaroop Gowda G · Anjaneya K V</p>
+      <p>Faculty mentor · Dr. Narasimha Swamy S</p>
+      <div>
+        <span>SDG 3 · Good Health and Well-being</span>
+        <span>Survey dataset · About 360 entries</span>
+      </div>
+    </section>
+  );
+}
 export default function Privacy({ data }: { data: Snapshot }) {
   const [tab, setTab] = useState<'privacy' | 'purpose' | 'demo'>('privacy'),
     [feedback, setFeedback] = useState(''),
@@ -64,7 +175,7 @@ export default function Privacy({ data }: { data: Snapshot }) {
         {(
           [
             ['privacy', 'Your privacy', ShieldCheck],
-            ['purpose', 'Why this feature?', BookOpen],
+            ['purpose', 'All features', BookOpen],
             ['demo', 'Mentor demo', FlaskConical],
           ] as const
         ).map(([id, title, Icon]) => (
@@ -79,6 +190,7 @@ export default function Privacy({ data }: { data: Snapshot }) {
           </button>
         ))}
       </div>
+      {tab !== 'demo' && <ProjectCredits />}
       {tab === 'privacy' ? (
         <>
           <section className="privacy-hero">
@@ -141,12 +253,12 @@ export default function Privacy({ data }: { data: Snapshot }) {
               <span>
                 <Check size={16} />
                 {data.privacy.modelReady
-                  ? 'Both models are bundled locally'
+                  ? 'Face and posture models are bundled locally'
                   : 'Camera models are missing; timers still work'}
               </span>
               <span>
                 <Check size={16} />
-                Fonts, illustrations, animations, and chime are bundled
+                Fonts, illustrations, animations and reminder tones are bundled
               </span>
               <span>
                 <Check size={16} />
@@ -156,36 +268,7 @@ export default function Privacy({ data }: { data: Snapshot }) {
           </section>
         </>
       ) : tab === 'purpose' ? (
-        <>
-          <section className="card research-intro">
-            <p className="eyebrow">EMPATHISE → DEFINE → IDEATE → PROTOTYPE → TEST</p>
-            <h2>Designed from 91 student voices.</h2>
-            <p className="muted">
-              Applied Design Thinking Lab · CS238DL · SDG 3: Good Health and Well-being.
-            </p>
-            <blockquote>
-              Students need a manageable way to take breaks and return to their tasks, because focus
-              and workload compete with pausing, and badly timed reminders feel disruptive.
-            </blockquote>
-            <small className="muted">
-              Survey figures are supplied project research. Discomfort was self-reported. These are
-              design inputs, not clinical evidence.
-            </small>
-          </section>
-          <div className="trace-grid">
-            {research.map(([title, evidence, feature]) => (
-              <section className="card" key={title}>
-                <Sparkles size={21} />
-                <h2>{title}</h2>
-                <p>{evidence}</p>
-                <div>
-                  <ArrowRight size={15} />
-                  {feature}
-                </div>
-              </section>
-            ))}
-          </div>
-        </>
+        <FeatureGrid />
       ) : (
         <section className="card demo-card">
           <FlaskConical size={35} />

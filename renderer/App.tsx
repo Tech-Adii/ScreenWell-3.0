@@ -17,6 +17,7 @@ import {
   BookOpen,
   Eye,
   Headphones,
+  LayoutGrid,
 } from 'lucide-react';
 import { Snapshot, Settings as SettingsType } from '../shared/types';
 
@@ -35,7 +36,7 @@ import EyeRest from './EyeRest';
 import { coachRoutine, Exercise } from './exerciseLibrary';
 import Progress from './Progress';
 import Desk from './Desk';
-import Privacy from './Privacy';
+import Privacy, { Features } from './Privacy';
 import { messages } from '../shared/i18n/en';
 import { useVision } from './useVision';
 import { defaults } from '../shared/defaults';
@@ -52,6 +53,7 @@ import { currentStudyRest, stretchBreakSeconds } from '../shared/break-stories';
 import { speakOffline, stopSpeech } from './speech';
 import { reminderSpeech } from '../shared/voice';
 type Page =
+  | 'Features'
   | 'Home'
   | 'Study session'
   | 'Hydration'
@@ -69,6 +71,7 @@ const navGroups = [
     label: 'Workspace',
     items: [
       { name: 'Home', icon: House },
+      { name: 'Features', icon: LayoutGrid },
       { name: 'Study session', icon: BookOpen },
       { name: 'Your progress', icon: ChartNoAxesCombined },
     ],
@@ -95,7 +98,12 @@ const nav = navGroups.flatMap<(typeof navGroups)[number]['items'][number]>((grou
 ]);
 export default function App() {
   const [data, setData] = useState<Snapshot | null>(null);
-  const [route, setRoute] = useState<{ page: Page; guide: boolean; plan?: boolean; breakId?: string }>({
+  const [route, setRoute] = useState<{
+    page: Page;
+    guide: boolean;
+    plan?: boolean;
+    breakId?: string;
+  }>({
     page: 'Home',
     guide: false,
   });
@@ -109,15 +117,19 @@ export default function App() {
   const [guided, setGuided] = useState<{ seconds: number; eye: boolean } | null>(null);
   const [breathing, setBreathing] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [routine, setRoutine] = useState<{ id: string; items: Exercise[]; breakId?: string } | null>(null);
+  const [routine, setRoutine] = useState<{
+    id: string;
+    items: Exercise[];
+    breakId?: string;
+  } | null>(null);
   const bootAt = useRef(Date.now());
   const lastAccepted = useRef(0);
   const studyCameraAttempt = useRef('');
   const studyCameraOwned = useRef(false);
   useEffect(
     () =>
-      window.screenwell.onReminderChime(() => {
-        void playReminderSound().catch(() => setToast('Could not play the reminder chime.'));
+      window.screenwell.onReminderChime((tone) => {
+        void playReminderSound(tone).catch(() => setToast('Could not play the reminder chime.'));
       }),
     [],
   );
@@ -133,9 +145,12 @@ export default function App() {
     if (!data?.settings.voice || !data.engine.pending) return;
     let cancel: (() => void) | undefined;
     const message = reminderSpeech(data.engine.pending);
-    const timer = setTimeout(() => {
-      cancel = speakOffline(message, setToast, { voiceURI: data.settings.voiceURI });
-    }, data.settings.sound ? 740 : 0);
+    const timer = setTimeout(
+      () => {
+        cancel = speakOffline(message, setToast, { voiceURI: data.settings.voiceURI });
+      },
+      data.settings.sound ? 740 : 0,
+    );
     return () => {
       clearTimeout(timer);
       cancel?.();
@@ -472,11 +487,7 @@ export default function App() {
                 })
               }
             >
-              {darkTheme ? (
-                <Sun size={19} />
-              ) : (
-                <Moon size={19} />
-              )}
+              {darkTheme ? <Sun size={19} /> : <Moon size={19} />}
             </button>
             <button className="avatar" aria-label="Edit profile" onClick={() => setPage('Profile')}>
               <Avatar name={data.settings.name} photo={data.settings.profilePhoto} />
@@ -492,7 +503,9 @@ export default function App() {
         {data.demo && (
           <div className="demo-banner">
             <span>DEMO MODE · sample activity · your real data is untouched</span>
-            {page !== 'Settings' && <button onClick={() => setPage('Settings')}>Demo controls</button>}
+            {page !== 'Settings' && (
+              <button onClick={() => setPage('Settings')}>Demo controls</button>
+            )}
             <button onClick={() => void window.screenwell.demo(false)}>Leave demo mode</button>
           </div>
         )}
@@ -553,6 +566,8 @@ export default function App() {
               demo={data.demo}
               navigate={setPage}
             />
+          ) : page === 'Features' ? (
+            <Features navigate={setPage} />
           ) : page === 'Privacy' ? (
             <Privacy data={data} />
           ) : page === 'Desk setup' ? (
@@ -564,13 +579,24 @@ export default function App() {
           ) : page === 'Your progress' ? (
             <Progress data={data} />
           ) : page === 'Move & reset' ? (
-            <Exercises data={data} vision={vision} save={save} start={(items) => void startRoutine(items)} />
+            <Exercises
+              data={data}
+              vision={vision}
+              save={save}
+              start={(items) => void startRoutine(items)}
+            />
           ) : page === 'Eye Rest' ? (
             <EyeRest start={(items) => void startRoutine(items)} />
           ) : page === 'Stories' ? (
             <BreakStories
               key={route.breakId ?? 'library'}
-              remainingMs={route.breakId ? (activeRest ? studyRemaining(activeRest.session, now) : 0) : undefined}
+              remainingMs={
+                route.breakId
+                  ? activeRest
+                    ? studyRemaining(activeRest.session, now)
+                    : 0
+                  : undefined
+              }
             />
           ) : page === 'Camera' ? (
             hasStudy(data.study) ? (

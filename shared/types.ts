@@ -8,6 +8,8 @@ export interface Baseline {
   lean: number;
   version?: 2;
   neckLength?: number;
+  eyeHeight?: number;
+  headScale?: number;
   shoulderSlope?: number;
   headPitch?: number;
   correctedDepth?: number;
@@ -76,6 +78,7 @@ export interface Settings {
   reducedMotion: boolean;
   startAtLogin: boolean;
   sound: boolean;
+  chime: 'soft' | 'wood' | 'clear';
   voice: boolean;
   voiceURI: string | null;
   autoDelay: boolean;
@@ -89,6 +92,7 @@ export interface Settings {
   blinkThreshold: number | null;
   baseline: Baseline | null;
   lowBlinkRate: number;
+  lowBlinkEnabled: boolean;
   postureHoldSeconds: number;
   cooldownMinutes: number;
   visionMode: VisionMode;
@@ -103,6 +107,7 @@ export interface Reminder {
   createdAt: number;
   source: 'timer' | 'vision' | 'session';
   soft: boolean;
+  blinkReading?: { count: number; threshold: number };
   reason?:
     | 'distance'
     | 'posture'
@@ -264,6 +269,7 @@ export interface StudySession {
   postureSamples: number;
   notices: Reminder[];
   pauseReason: string;
+  presencePaused?: boolean;
   awaySeconds?: number;
   awayRest?: AwayRest | null;
   reviewedAwayRestIndex?: number;
@@ -300,7 +306,7 @@ export interface ScreenWellAPI {
   checkNotifications(): Promise<Snapshot>;
   speak(text: string | null): Promise<void>;
   onSpeak(callback: (text: string | null) => void): () => void;
-  onReminderChime(callback: () => void): () => void;
+  onReminderChime(callback: (tone: Settings['chime']) => void): () => void;
   plan(action: PlanAction): Promise<Snapshot>;
   deskChecklist(action: ChecklistAction): Promise<Snapshot>;
   startStudy(config: StudyConfig): Promise<Snapshot>;
@@ -313,7 +319,12 @@ export interface ScreenWellAPI {
   water(glasses?: number): Promise<Snapshot>;
   undoWater(id: number): Promise<Snapshot>;
   event(
-    type: 'break-complete' | 'posture-check' | 'exercise-complete' | 'breathing-complete' | 'exercise-reps',
+    type:
+      | 'break-complete'
+      | 'posture-check'
+      | 'exercise-complete'
+      | 'breathing-complete'
+      | 'exercise-reps',
     value: number,
     detail: string,
   ): Promise<Snapshot>;

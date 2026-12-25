@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Settings as SettingsType } from '../shared/types';
 import { playReminderSound } from './reminderSound';
 import { Toggle } from './components';
+import { BlinkPreferences } from './BlinkPreferences';
 import { AppearanceStudio, appearanceKeys } from './AppearanceStudio';
 import { speakOffline, stopSpeech } from './speech';
 import { useOfflineVoices } from './useOfflineVoices';
@@ -79,10 +80,13 @@ export default function Settings({
             ...appearanceKeys,
             'startAtLogin',
             'sound',
+            'chime',
             'voice',
             'voiceURI',
             'autoDelay',
             'idlePause',
+            'lowBlinkEnabled',
+            'lowBlinkRate',
           ] as const);
       const changes = Object.fromEntries(keys.map((key) => [key, s[key]]));
       await save({ ...settings, ...changes });
@@ -150,6 +154,10 @@ export default function Settings({
       <AppearanceStudio draft={s} onChange={set} apply={() => void persist(true)} busy={busy} />
       <div className="settings-grid space-top">
         <section className="card">
+          <h2>Blink reminders</h2>
+          <BlinkPreferences draft={s} onChange={set} />
+        </section>
+        <section className="card">
           <h2>Comfort & accessibility</h2>
           <label>
             Text size
@@ -188,14 +196,25 @@ export default function Settings({
           )}
           <Toggle
             label="Gentle reminder sound"
-            description="Play a short chime when a reminder appears outside quiet hours."
+            description="Too-close alerts repeat every 5 seconds while you stay close. Other reminders sound once. Quiet hours mute both."
             checked={s.sound}
             onChange={(v) => update('sound', v)}
           />
+          <label>
+            Reminder tone
+            <select
+              value={s.chime}
+              onChange={(e) => update('chime', e.target.value as SettingsType['chime'])}
+            >
+              <option value="soft">Soft water drop</option>
+              <option value="wood">Wooden keys</option>
+              <option value="clear">Clear bells</option>
+            </select>
+          </label>
           <button
             className="secondary"
             onClick={() =>
-              void playReminderSound().then(
+              void playReminderSound(s.chime).then(
                 () => setStatus('Playing the reminder chime.'),
                 () => setStatus('Couldn’t play the chime. Check your audio output.'),
               )
@@ -251,7 +270,7 @@ export default function Settings({
           />
           <Toggle
             label="Pause timers when I'm away"
-            description="Uses your computer's idle time to pause study sessions and hold reminders until you return. Rest steps can earn away credit with no camera."
+            description="Pause study after 5 seconds out of camera view or 3 minutes without input when no clear camera view is available. Scheduled breaks continue."
             checked={s.idlePause}
             onChange={(v) => update('idlePause', v)}
           />

@@ -188,7 +188,9 @@ export function useVision(
             video: {
               width: { ideal: cfg.width },
               height: { ideal: cfg.height },
-              frameRate: { ideal: cfg.fps, max: 10 },
+              frameRate: selected.current.blinks
+                ? { ideal: cfg.blinkFps }
+                : { ideal: cfg.fps, max: 10 },
             },
             audio: false,
           }),
@@ -228,6 +230,7 @@ export function useVision(
           confidence?: number | null;
           message?: string;
           ear: number | null;
+          timestamp: number;
           present: boolean;
           score: number | null;
           issues: string[];
@@ -263,51 +266,66 @@ export function useVision(
             lastCalibrationLeft.current = 10;
             setCalibration(10);
           }
-          let lastExerciseFrame = -1;
-          interval.current = setInterval(() => {
-            if (Date.now() - lastFrameResult.current > 8000) {
-              stop();
-              setError(
-                'Camera analysis stopped responding. Your reminders still work. Start the camera again when you’re ready.',
-              );
-              return;
-            }
-            const v = capture.current;
-            if (!v || v.readyState < 2 || busy.current) return;
-            const practice = !!exercise.current;
-            if (practice) {
-              const decoded = v.getVideoPlaybackQuality().totalVideoFrames;
-              if (decoded === lastExerciseFrame) return;
-              lastExerciseFrame = decoded;
-            }
-            const timestamp = performance.now();
-            busy.current = true;
-            void createImageBitmap(v, { resizeWidth: cfg.width })
-              .then((bitmap) => {
-                if (run !== generation.current || !worker.current) {
-                  bitmap.close();
-                  busy.current = false;
-                  return;
-                }
-                worker.current.postMessage(
-                  { kind: 'frame', bitmap, timestamp, exercise: practice },
-                  [bitmap],
+          let lastDecodedFrame = -1;
+          let lastPracticeAt = -Infinity;
+          const poseInterval = 1000 / poseModels[mode.current].fps;
+          interval.current = setInterval(
+            () => {
+              if (Date.now() - lastFrameResult.current > 8000) {
+                stop();
+                setError(
+                  'Camera analysis stopped responding. Your reminders still work. Start the camera again when you’re ready.',
                 );
-              })
-              .catch(() => {
-                busy.current = false;
-              });
-          }, 1000 / poseModels[mode.current].fps);
+                return;
+              }
+              const v = capture.current;
+              if (!v || v.readyState < 2 || busy.current) return;
+              const practice = !!exercise.current;
+              const timestamp = performance.now();
+              if (practice && timestamp - lastPracticeAt < poseInterval - 2) return;
+              const decoded = v.getVideoPlaybackQuality().totalVideoFrames;
+              if (decoded === lastDecodedFrame) return;
+              lastDecodedFrame = decoded;
+              if (practice) lastPracticeAt = timestamp;
+              busy.current = true;
+              void createImageBitmap(v, { resizeWidth: cfg.width })
+                .then((bitmap) => {
+                  if (run !== generation.current || !worker.current) {
+                    bitmap.close();
+                    busy.current = false;
+                    return;
+                  }
+                  worker.current.postMessage(
+                    { kind: 'frame', bitmap, timestamp, exercise: practice },
+                    [bitmap],
+                  );
+                })
+                .catch(() => {
+                  busy.current = false;
+                });
+            },
+            selected.current.blinks ? 1000 / cfg.blinkFps : poseInterval,
+          );
           return;
         }
-        if (result.kind !== 'result') return;
+        if (result.kind !== 'result' && result.kind !== 'eyes') return;
         lastFrameResult.current = Date.now();
         busy.current = false;
         if (result.motion) {
+          tracker.current.update(null, result.motion.time, cfg.defaultEarThreshold);
           exercise.current?.(result.motion);
           return;
         }
         if (exercise.current) return;
+        const threshold = latest.current.blinkThreshold;
+        const blink = selected.current.blinks
+          ? tracker.current.update(
+              threshold && calibrationAt.current === null && !position.current ? result.ear : null,
+              result.timestamp,
+              threshold ?? cfg.defaultEarThreshold,
+            )
+          : { rate: null, total: 0, longClosure: false };
+        if (result.kind === 'eyes') return;
         const now = Date.now();
         const calibrationStep = position.current;
         if (calibrationStep) {
@@ -355,13 +373,8 @@ export function useVision(
                   ? stablePostureBaseline(calibrationStep.poses, latest.current.visionMode, now)
                   : latest.current.baseline,
               faceSaved =
-                !!faceBaseline &&
-                (selected.current.distance || calibrationStep.kind === 'posture');
-            if (
-              calibrationStep.kind === 'posture'
-                ? baseline || faceSaved
-                : !!distanceBaseline
-            ) {
+                !!faceBaseline && (selected.current.distance || calibrationStep.kind === 'posture');
+            if (calibrationStep.kind === 'posture' ? baseline || faceSaved : !!distanceBaseline) {
               const updated = {
                 ...latest.current,
                 baseline,
@@ -428,13 +441,6 @@ export function useVision(
               );
           }
         }
-        const blink = selected.current.blinks
-          ? tracker.current.update(
-              result.quality === 'clear' ? result.ear : null,
-              now,
-              latest.current.blinkThreshold ?? cfg.defaultEarThreshold,
-            )
-          : { rate: null, total: 0, longClosure: false };
         const message =
           result.quality !== 'clear'
             ? trackingMessages[result.quality]
@@ -453,17 +459,19 @@ export function useVision(
                         latest.current.baseline?.model !== latest.current.visionMode
                       ? 'Sit comfortably straight, then calibrate your posture.'
                       : 'Turn back toward the camera to resume posture scoring.'
-                    : result.issues.length
-                      ? result.issues.includes('head tilt')
-                        ? 'Gently bring your head toward your comfortable centre.'
-                        : result.issues.includes('head angle')
-                          ? 'Bring your head toward a comfortable, level position.'
-                          : result.issues.includes('forward head')
-                            ? 'Gently bring your head back over your shoulders.'
-                            : 'Let your back and shoulders return to your comfortable position.'
-                      : result.multiple
-                        ? 'Using the largest face. Please keep one person in view for posture calibration.'
-                        : 'Nice, you’re sitting well ✅';
+                  : result.issues.length
+                    ? result.issues.includes('head tilt')
+                      ? 'Gently bring your head toward your comfortable centre.'
+                      : result.issues.includes('head angle')
+                        ? 'Bring your head toward a comfortable, level position.'
+                        : result.issues.includes('forward head')
+                          ? 'Gently bring your head back over your shoulders.'
+                          : 'Let your back and shoulders return to your comfortable position.'
+                    : result.multiple
+                      ? 'Using the largest face. Please keep one person in view for posture calibration.'
+                      : result.baseline
+                        ? 'Your head and shoulders match your comfortable position.'
+                        : 'Head angles look comfortable. Bring both shoulders into view for a fuller check.';
         const next: VisionMetrics = {
           blinksPerMinute:
             calibrationAt.current !== null || !latest.current.blinkThreshold ? null : blink.rate,
@@ -551,7 +559,8 @@ export function useVision(
               shoulderR = result.pose[4];
             if (shoulderL && shoulderR) {
               const inside =
-                Math.abs(shoulderL.y - shoulderY) < 0.14 && Math.abs(shoulderR.y - shoulderY) < 0.14;
+                Math.abs(shoulderL.y - shoulderY) < 0.14 &&
+                Math.abs(shoulderR.y - shoulderY) < 0.14;
               ctx.strokeStyle = inside ? '#c1ee8e' : '#ffd166';
               ctx.lineWidth = 4;
               ctx.beginPath();
@@ -595,7 +604,8 @@ export function useVision(
   const calibrateEyes = () => {
     if (!metrics.ready || !selected.current.blinks) return;
     samples.current = [];
-    tracker.current = new BlinkTracker();
+    // Recalibration clears the rolling minute while preserving the session total.
+    tracker.current.update(null, performance.now(), cfg.defaultEarThreshold);
     calibrationAt.current = Date.now();
     lastCalibrationLeft.current = 10;
     setCalibration(10);

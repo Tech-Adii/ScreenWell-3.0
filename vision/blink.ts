@@ -6,22 +6,44 @@ export class BlinkTracker {
   private frames = 0;
   private observedSince: number | null = null;
   private lastAt: number | null = null;
+  private coverage: { at: number; ms: number }[] = [];
+  private coveredMs = 0;
   private armed = false;
   update(ear: number | null, now: number, threshold: number) {
-    const interrupted =
-      this.lastAt !== null && (now <= this.lastAt || now - this.lastAt > cfg.maxTrackingGapMs);
-    this.lastAt = now;
-    if (interrupted || ear === null || !Number.isFinite(ear)) {
+    const gap = this.lastAt === null ? 0 : now - this.lastAt;
+    const interrupted = this.lastAt !== null && (gap <= 0 || gap > cfg.maxTrackingGapMs);
+    const invalid =
+      ear === null ||
+      !Number.isFinite(ear) ||
+      ear < 0 ||
+      ear > 0.8 ||
+      !Number.isFinite(now) ||
+      !Number.isFinite(threshold) ||
+      threshold <= 0;
+    this.lastAt = invalid ? null : now;
+    if (interrupted || invalid) {
       this.closedAt = null;
       this.frames = 0;
       this.observedSince = null;
       this.times = [];
+      this.coverage = [];
+      this.coveredMs = 0;
       this.armed = false;
     }
-    if (ear === null || !Number.isFinite(ear)) {
-      return { total: this.total, rate: null, longClosure: false, low: false };
+    if (invalid) {
+      return { total: this.total, rate: null, longClosure: false };
     }
-    this.observedSince ??= now;
+    // Only well-sampled intervals contribute to minute coverage. Slow cameras
+    // can miss an entire blink between frames even when a face is visible.
+    if (this.observedSince !== null) {
+      const ms = Math.min(gap, 150);
+      this.coverage.push({ at: now, ms });
+      this.coveredMs += ms;
+    }
+    while (this.coverage.length && this.coverage[0].at <= now - 60000)
+      this.coveredMs -= this.coverage.shift()!.ms;
+    if (gap > cfg.blinkSampleGapMs) this.armed = false;
+    if (this.armed || ear >= threshold * 1.1) this.observedSince ??= now;
     if (ear < threshold) {
       this.closedAt ??= now;
       this.frames++;
@@ -29,6 +51,7 @@ export class BlinkTracker {
       const duration = now - this.closedAt;
       if (
         this.armed &&
+        now - (this.times.at(-1) ?? -Infinity) >= cfg.blinkRefractoryMs &&
         this.frames >= cfg.minClosedFrames &&
         duration >= cfg.minBlinkMs &&
         duration <= cfg.maxBlinkMs
@@ -40,14 +63,23 @@ export class BlinkTracker {
       this.frames = 0;
     }
     if (ear >= threshold * 1.1) this.armed = true;
-    this.times = this.times.filter((t) => now - t <= 60000);
-    const observed = now - this.observedSince;
-    const rate = observed >= 60000 ? this.times.length : null;
+    this.times = this.times.filter((t) => now - t < 60000);
+    const longClosure = this.closedAt !== null && now - this.closedAt >= cfg.longClosureMs;
+    if (longClosure) {
+      this.observedSince = null;
+      this.coverage = [];
+      this.coveredMs = 0;
+      this.times = [];
+      this.armed = false;
+    }
+    const rate =
+      this.observedSince !== null && now - this.observedSince >= 60000 && this.coveredMs >= 57000
+        ? this.times.length
+        : null;
     return {
       total: this.total,
       rate,
-      longClosure: this.closedAt !== null && now - this.closedAt >= cfg.longClosureMs,
-      low: rate !== null && rate < 8,
+      longClosure,
     };
   }
 }

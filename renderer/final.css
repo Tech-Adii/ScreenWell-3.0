@@ -1,0 +1,214 @@
+.feature-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.feature-catalog .card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px;
+}
+.feature-catalog svg,
+.project-credits .eyebrow {
+  color: var(--accent-ink);
+}
+.feature-catalog h2,
+.feature-catalog p,
+.project-credits p {
+  margin: 0;
+}
+.feature-catalog h2,
+.project-credits h2 {
+  font-size: 1.05rem;
+}
+.feature-catalog p,
+.project-credits p {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.feature-catalog button {
+  margin-top: auto;
+}
+.project-credits {
+  padding: 20px 24px;
+  margin-bottom: 18px;
+}
+.project-credits h2 {
+  margin: 8px 0;
+}
+.project-credits > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.project-credits span {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+.session-planner .planner-heading {
+  font-size: 1.08rem;
+  margin: 12px 0;
+}
+.session-planner .session-setup-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.session-planner .study-heading,
+.session-planner .study-profiles {
+  margin-bottom: 14px;
+}
+.session-planner .session-setup-controls {
+  gap: 12px;
+}
+.session-planner .card {
+  padding: 16px 20px;
+  min-width: 0;
+}
+.session-planner .session-choice-card .toggle-row {
+  padding: 10px 0;
+}
+.session-planner .session-preference-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.session-planner .session-preference-row select {
+  width: 100%;
+  min-width: 0;
+}
+.session-planner .session-section-title h2 {
+  font-size: 1rem;
+}
+.session-planner .study-hour-options button {
+  padding-block: 10px;
+  min-height: 65px;
+}
+.session-planner .session-review.planner-ready {
+  position: static;
+  top: auto;
+  bottom: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 27%);
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.planner-ready .session-review-facts {
+  flex-direction: row;
+  flex-wrap: wrap;
+  border: 0;
+  padding: 0;
+  font-size: 0.73rem;
+}
+.planner-ready .session-error:empty {
+  display: none;
+}
+.planner-ready small {
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+.session-planner .session-schedule {
+  margin-top: 14px;
+}
+.session-schedule .session-plan-list {
+  max-height: none;
+  margin: 0;
+}
+.session-planner :is(button, input, select) {
+  scroll-margin-bottom: 165px;
+}
+@media (min-width: 1021px) {
+  #main .session-planner .study-heading {
+    margin: 0 0 10px;
+  }
+  #main .session-planner .study-heading h1 {
+    margin: 0;
+    font-size: 1.55rem;
+  }
+  #main .session-planner .study-heading p,
+  #main .session-planner .study-profiles-heading p,
+  #main .session-planner .study-profile-copy small,
+  #main .session-planner .session-time-card .session-section-title p {
+    display: none;
+  }
+  #main .session-planner .study-profiles-heading {
+    margin: 0 0 6px;
+  }
+  #main .session-planner .study-profiles-heading button {
+    padding-block: 5px;
+    min-height: 32px;
+  }
+  #main .session-planner .study-profiles-footer {
+    margin-top: 6px;
+  }
+  #main .session-planner .study-profile-options button {
+    padding-block: 7px;
+  }
+  #main .session-planner .card {
+    padding: 12px 16px;
+  }
+  #main .session-planner .session-section-title h2 {
+    font-size: 1rem;
+  }
+  #main .session-planner .study-hour-options {
+    margin: 8px 0;
+    gap: 8px;
+  }
+  #main .session-planner .study-hour-options button {
+    min-height: 46px;
+    padding: 7px;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  #main .session-planner .study-hour-options button strong {
+    font-size: 1.15rem;
+  }
+  #main .session-planner .study-hour-options button span {
+    font-size: 0.7rem;
+  }
+  #main .session-planner .session-rhythm-preview {
+    margin: 8px 0 0;
+    padding: 8px 12px;
+  }
+  #main .session-planner .session-no-camera {
+    margin-top: 10px;
+    padding: 10px;
+  }
+  #main .session-planner .session-camera-consent {
+    margin-top: 8px;
+    padding: 10px;
+  }
+  #main .session-planner .session-delay {
+    margin: 4px 0;
+  }
+  #main .session-planner .session-choice-card .toggle-row {
+    padding: 8px 0;
+  }
+  #main .session-planner .planner-ready {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 1020px) {
+  .session-planner .session-setup-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px), (max-height: 570px) {
+  .session-planner .session-review.planner-ready {
+    position: static;
+    grid-template-columns: 1fr;
+  }
+}

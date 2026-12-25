@@ -1,7 +1,7 @@
 import { FaceLandmarker, FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 import { Settings, TrackingQuality, VisionSelection } from '../shared/types';
 import { faceEar, largestFace, measureFace, measurePosture } from './math';
-import { FacePostureFilter, PostureFilter, ProximityFilter } from './posture';
+import { FacePostureFilter, PostureFilter, ProximityFilter, turnedFromBaseline } from './posture';
 import { poseModels } from './models';
 import { visionConfig as cfg } from './config';
 import { signalConfidence } from './confidence';
@@ -17,6 +17,7 @@ const lightCanvas = new OffscreenCanvas(32, 24),
   lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
 let previousFace: { x: number; y: number; size: number } | null = null,
   lastFrame = 0,
+  lastFullFrame = -Infinity,
   stableFrames = 0;
 type Message =
   | { kind: 'init'; settings: Settings; selection?: VisionSelection }
@@ -75,9 +76,16 @@ self.onmessage = async (event: MessageEvent<Message>) => {
       return;
     }
     if (!face) return;
+    // Interleave face-only samples between the more expensive pose updates.
+    // These samples never count as additional posture or calibration evidence.
+    const eyesOnly =
+      !m.exercise &&
+      selection.blinks &&
+      m.timestamp - lastFullFrame < 1000 / poseModels[settings.visionMode].fps;
+    if (!eyesOnly) lastFullFrame = m.timestamp;
     const started = performance.now(),
       f = face.detectForVideo(m.bitmap, m.timestamp),
-      p = selection.posture ? pose?.detectForVideo(m.bitmap, m.timestamp) : null;
+      p = selection.posture && !eyesOnly ? pose?.detectForVideo(m.bitmap, m.timestamp) : null;
     const largest = largestFace(f.faceLandmarks),
       index = largest ? f.faceLandmarks.findIndex((v) => v === largest) : -1;
     const aspect = m.bitmap.width / m.bitmap.height,
@@ -164,6 +172,20 @@ self.onmessage = async (event: MessageEvent<Message>) => {
     }
     previousFace = center;
     lastFrame = m.timestamp;
+    const ear =
+      selection.blinks &&
+      !m.exercise &&
+      quality === 'clear' &&
+      largest &&
+      measured &&
+      Math.abs(measured.yaw) <= 23 &&
+      Math.abs(measured.pitch) <= 28
+        ? faceEar(largest, aspect, m.bitmap.height)
+        : null;
+    if (eyesOnly) {
+      self.postMessage({ kind: 'eyes', ear, timestamp: m.timestamp });
+      return;
+    }
     const world = p?.worldLandmarks[0] ?? [];
     const matched =
       largest &&
@@ -197,15 +219,22 @@ self.onmessage = async (event: MessageEvent<Message>) => {
       selection.posture && reliable && matched
         ? measurePosture(largest, body, world, measured, aspect)
         : null;
-    let posture = postureFilter.update(
-      baseline,
-      settings.baseline?.model === settings.visionMode ? settings.baseline : null,
-      m.timestamp,
-    );
+    const reference = settings.baseline?.model === settings.visionMode ? settings.baseline : null;
+    const turned = turnedFromBaseline(baseline, reference, measured, settings.distanceBaseline);
+    if (turned) {
+      postureFilter.reset();
+      facePostureFilter.reset();
+    }
+    const bodyScore = postureFilter.update(turned ? null : baseline, reference, m.timestamp);
+    // Short gaps may retain internal smoothing, but a held shoulder reading
+    // must not go into reports or advance the alert timer.
+    let posture =
+      baseline && reliable && !turned ? bodyScore : { score: null, issues: [] as string[] };
     // Face-only fallback keeps posture awareness active when the shoulders
     // are out of frame or no pose baseline exists yet.
     if (
       posture.score === null &&
+      !turned &&
       selection.posture &&
       reliable &&
       measured &&
@@ -220,7 +249,8 @@ self.onmessage = async (event: MessageEvent<Message>) => {
     );
     self.postMessage({
       kind: 'result',
-      ear: selection.blinks && largest ? faceEar(largest, aspect) : null,
+      ear,
+      timestamp: m.timestamp,
       present: !!largest,
       baseline,
       score: posture.score,

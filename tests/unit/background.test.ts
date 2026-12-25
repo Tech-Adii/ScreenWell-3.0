@@ -45,6 +45,22 @@ function delivery(setting: WindowsNotificationSetting = 'Enabled', supported = t
   };
 }
 describe('Windows notifications and independent popup fallback', () => {
+  it('requests one blink-specific banner without showing counts on the lock screen', async () => {
+    const { manager, create, toast } = delivery();
+    const low: Reminder = {
+      ...reminder,
+      type: 'eyes',
+      reason: 'low-blink',
+      blinkReading: { count: 3, threshold: 10 },
+    };
+    await manager.notify(low);
+    await manager.notify(low);
+    expect(create).toHaveBeenCalledWith(
+      'A moment to blink',
+      'Fewer blinks detected than your setting. Look away and blink gently.',
+    );
+    expect(toast.show).toHaveBeenCalledTimes(1);
+  });
   it('uses macOS wording without claiming notification permission is granted', async () => {
     const toast = new Toast();
     const manager = new DesktopDelivery({

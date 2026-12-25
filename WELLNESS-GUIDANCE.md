@@ -1,5 +1,11 @@
 # Reminder guidance
 
+## Blink reminders
+
+After eye calibration, ScreenWell looks for both eyelids to close and reopen. It samples eyes up to 20 times per second, subject to camera and processor speed. The estimate needs a full rolling minute with adequate frame coverage. Losing the face, recalibrating, or a prolonged closure restarts the minute. Slow cameras can miss blinks. A count cannot tell whether a blink was medically adequate.
+
+Settings and Camera offer the same reminder preference. Choose 1–30 blinks per minute or turn off low blink reminders. New profiles start at 10. Existing saved levels are retained. A [study of 24 readers](https://pubmed.ncbi.nlm.nih.gov/36763349/) found an average of 10.7 blinks per minute with wide variation. The default is a customizable reminder level, not a clinical minimum. Alerts use the camera cooldown, five minutes by default.
+
 Reviewed 2 November 2026. ScreenWell supplies optional comfort breaks, not treatment or vision correction. Its posture score is a personal-calibration heuristic. The below-80 alert threshold is a product preference, not a clinical cutoff.
 
 Eye reminders offer six choices: distance gaze, soft blinking, closed-eye rest, shade without pressure, optional near/far viewing, and optional gentle figure-eight gaze. Users choose one; they need not complete all six. The last two are optional comfort movements, not exercises proven to correct eyesight. Stop movements that feel uncomfortable and look away from the display after reading the instructions.

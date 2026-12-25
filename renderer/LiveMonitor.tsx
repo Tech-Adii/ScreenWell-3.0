@@ -33,7 +33,9 @@ export function LiveMonitor({ data, compact = false }: { data: Snapshot; compact
       </div>
       <p className="monitor-tip" role="status">
         {m.awaySeconds
-          ? 'You are out of camera view. Your timer keeps running and this time is logged when you return.'
+          ? data.study?.presencePaused
+            ? 'Study timer paused. Return to camera view to resume automatically.'
+            : 'Time out of view is logged when you return. Scheduled breaks continue.'
           : m.trackingMessage}
       </p>
       <div className="monitor-values">
@@ -56,6 +58,9 @@ export function LiveMonitor({ data, compact = false }: { data: Snapshot; compact
             <strong>{m.blinks ?? '—'}</strong>
             <small>
               {m.rate === null ? 'Rate needs 1 clear minute' : `${m.rate} blinks / min`}
+              {data.settings.lowBlinkEnabled &&
+                data.settings.enabled.eyes &&
+                ` · alert below ${data.settings.lowBlinkRate}`}
             </small>
           </div>
         )}

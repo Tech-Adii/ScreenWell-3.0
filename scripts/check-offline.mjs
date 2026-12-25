@@ -44,6 +44,8 @@ for (const file of [
   'fonts/nunito-sans-400.woff2',
   'icon.png',
   'chime.wav',
+  'wood.wav',
+  'clear.wav',
   'fonts/NotoSansDevanagari-Regular.ttf',
   'fonts/NotoSansKannada-Regular.ttf',
 ])

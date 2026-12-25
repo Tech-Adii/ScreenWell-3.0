@@ -32,6 +32,8 @@ export class Store {
   settings(): Settings {
     const s = this.get<Settings>('settings');
     const settings = { ...defaults, ...s, enabled: { ...defaults.enabled, ...s?.enabled } };
+    // Older camera preferences allowed fractional thresholds.
+    settings.lowBlinkRate = Math.round(settings.lowBlinkRate);
     // Version 1 used different geometry; asking for recalibration is safer than mixing units.
     if (settings.baseline?.version !== 2 || settings.baseline.model !== settings.visionMode)
       settings.baseline = null;

@@ -35,6 +35,7 @@ import {
   createStudy,
   actStudy,
   tickStudy,
+  updatePresence,
   recoverStudy,
   studyConfigSchema,
   studyActionSchema,
@@ -107,6 +108,33 @@ let lastVisionPacket = 0;
 let nativeAppearanceKey = '';
 let publishedDay = dayKey();
 let soundedReminder: string | undefined;
+let distanceChime: ReturnType<typeof setInterval> | undefined;
+function syncReminderChime(s: Snapshot) {
+  const reminder = s.engine.pending;
+  if (soundedReminder === reminder?.id) return;
+  clearInterval(distanceChime);
+  distanceChime = undefined;
+  soundedReminder = reminder?.id;
+  if (!reminder) return;
+  const ring = () => {
+    if (state.engine.pending?.id !== reminder.id || !win || win.isDestroyed()) {
+      clearInterval(distanceChime);
+      return;
+    }
+    if (!state.settings.sound || isQuiet(state.settings, Date.now())) return;
+    if (
+      reminder.reason === 'distance' &&
+      (!cameraOn ||
+        latestMonitor?.quality !== 'clear' ||
+        latestMonitor.distanceState !== 'close' ||
+        Date.now() - lastVisionPacket > 1600)
+    )
+      return;
+    win.webContents.send('reminder-chime', state.settings.chime);
+  };
+  ring();
+  if (reminder.reason === 'distance') distanceChime = setInterval(ring, 5000);
+}
 const root = path.resolve(__dirname, '../renderer');
 const iconPath = path.join(root, 'icon.png');
 const desktopDelivery = new DesktopDelivery({
@@ -159,12 +187,7 @@ function emit() {
   const s = snapshot();
   for (const w of [win, popup, coach]) if (w && !w.isDestroyed()) w.webContents.send('changed', s);
   void syncCoach();
-  const reminder = s.engine.pending;
-  if (reminder && reminder.id !== soundedReminder && win && !win.isDestroyed()) {
-    soundedReminder = reminder.id;
-    if (s.settings.sound && !isQuiet(s.settings, Date.now()))
-      win.webContents.send('reminder-chime');
-  }
+  syncReminderChime(s);
   return s;
 }
 function publishMonitor() {
@@ -234,13 +257,22 @@ function stopCamera() {
   recordAway(cameraTracking.interrupt());
   cameraOn = false;
   latestMonitor = null;
-  if (state?.study) state.study.cameraAuthorized = false;
+  if (state?.study) {
+    state.study.cameraAuthorized = false;
+    clearPresencePause();
+  }
   if (win && !win.isDestroyed()) {
     win.webContents.setBackgroundThrottling(true);
     win.webContents.send('camera-off');
   }
   visionAlerts.resetEvidence();
   recoveredDistance.reset();
+}
+function clearPresencePause() {
+  if (!state.study?.presencePaused) return;
+  delete state.study.presencePaused;
+  state.study.pauseReason = 'Camera stopped. Resume when you’re ready.';
+  persist();
 }
 function syncStudyNotices(now = Date.now()) {
   const study = state.study;
@@ -804,6 +836,13 @@ async function boot() {
       state.study.cameraAuthorized = false;
     if (s.visionMode !== state.settings.visionMode) s.baseline = null;
     if (
+      state.engine.pending?.reason === 'low-blink' &&
+      (!s.lowBlinkEnabled || !s.enabled.eyes || s.lowBlinkRate !== state.settings.lowBlinkRate)
+    ) {
+      state.engine.pending = null;
+      void syncPopup();
+    }
+    if (
       s.baseline?.calibratedAt !== state.settings.baseline?.calibratedAt ||
       s.distanceBaseline?.calibratedAt !== state.settings.distanceBaseline?.calibratedAt ||
       s.distanceHoldSeconds !== state.settings.distanceHoldSeconds ||
@@ -848,7 +887,12 @@ async function boot() {
       (expectedId !== undefined && state.engine.pending.id !== expectedId)
     )
       return snapshot();
-    if (action === 'story' || action === 'stretch-break' || action === 'step-away' || action === 'rest-eyes') {
+    if (
+      action === 'story' ||
+      action === 'stretch-break' ||
+      action === 'step-away' ||
+      action === 'rest-eyes'
+    ) {
       const reminder = state.engine.pending;
       const now = Date.now();
       const rest = currentStudyRest(state.study, now);
@@ -916,7 +960,13 @@ async function boot() {
   });
   handle('event', (t, v, d) => {
     const type = z
-      .enum(['break-complete', 'posture-check', 'exercise-complete', 'breathing-complete', 'exercise-reps'])
+      .enum([
+        'break-complete',
+        'posture-check',
+        'exercise-complete',
+        'breathing-complete',
+        'exercise-reps',
+      ])
       .parse(t);
     const value = z.number().min(0).max(3600).parse(v);
     const detail = z.string().max(200).parse(d);
@@ -994,7 +1044,8 @@ async function boot() {
       })
       .parse(value);
     const now = Date.now();
-    const running = state.study?.status === 'running' ? state.study : null;
+    const running =
+      state.study?.status === 'running' || state.study?.presencePaused ? state.study : null;
     const step = running?.steps[running.index];
     const tracking = cameraTracking.observe(
       m.quality,
@@ -1010,6 +1061,24 @@ async function boot() {
         : undefined,
     );
     const recordedAway = recordAway(tracking.interval);
+    const presence =
+      running && (state.settings.idlePause || running.config.stepAway || running.presencePaused)
+        ? updatePresence(
+            running,
+            cameraTracking.missingSince,
+            tracking.quality === 'clear' && m.present,
+            now,
+          )
+        : null;
+    if (presence) {
+      state.engine.pending = null;
+      visionAlerts.resetEvidence();
+      store.log('study-' + presence, 1, 'Camera presence');
+      if (presence === 'returned') lastActivityMono = performance.now();
+      persist();
+      emit();
+      void syncPopup();
+    }
     const selection = studyVisionSelection(state.study),
       effective = studySettings(state.settings, state.study);
     m = {
@@ -1080,6 +1149,8 @@ async function boot() {
       (!m.present ||
         m.quality !== 'clear' ||
         recovered ||
+        (pending.reason === 'low-blink' &&
+          (m.blinksPerMinute === null || m.blinksPerMinute >= effective.lowBlinkRate)) ||
         (pending.reason === 'posture' && m.posture !== null && m.posture >= 80))
     ) {
       state.engine.pending = null;
@@ -1097,7 +1168,13 @@ async function boot() {
           (type === 'posture' ? selection.posture || selection.distance : selection.blinks)
         : mayRemind(state.engine, state.settings, type, now)) &&
       now >= (state.engine.visionSnoozeUntil?.[type] ?? 0);
-    const reason = visionAlerts.observe(m, effective, now, can('posture'), can('eyes'));
+    const reason = visionAlerts.observe(
+      m,
+      effective,
+      now,
+      can('posture'),
+      can('eyes') && mayRemind(state.engine, state.settings, 'eyes', now),
+    );
     const type =
       reason === 'distance' || reason === 'posture'
         ? 'posture'
@@ -1109,6 +1186,9 @@ async function boot() {
     if (reason && type && !state.engine.pending && can(type)) {
       state.engine.pending = {
         id: `vision-${reason}-${now}`,
+        ...(reason === 'low-blink' && m.blinksPerMinute !== null
+          ? { blinkReading: { count: m.blinksPerMinute, threshold: effective.lowBlinkRate } }
+          : {}),
         type,
         reason,
         createdAt: now,
@@ -1164,6 +1244,7 @@ async function boot() {
         motionLevel: state.settings.motionLevel,
         ambientEffects: state.settings.ambientEffects,
         sound: state.settings.sound,
+        chime: state.settings.chime,
         name: 'Alex',
         onboarded: true,
         quietEnabled: false,
@@ -1247,6 +1328,7 @@ async function boot() {
     lastVisionPacket = Date.now();
     if (!cameraOn) {
       latestMonitor = null;
+      clearPresencePause();
       visionAlerts = new VisionAlerts();
       recoveredDistance.reset();
       if (state.engine.pending?.source === 'vision') {
@@ -1292,12 +1374,32 @@ async function boot() {
     ) {
       const now = Date.now(),
         systemIdle = powerMonitor.getSystemIdleTime(),
-        away = isAway({
-          enabled: state.settings.idlePause,
-          systemIdleSeconds: systemIdle,
-          inactiveMs: performance.now() - lastActivityMono,
-        });
+        visible =
+          cameraOn &&
+          latestMonitor?.present &&
+          latestMonitor.quality === 'clear' &&
+          now - lastVisionPacket <= 1600,
+        away =
+          !visible &&
+          isAway({
+            enabled: state.settings.idlePause,
+            systemIdleSeconds: systemIdle,
+            inactiveMs: performance.now() - lastActivityMono,
+          });
       if (idlePausedStudy && state.study.status !== 'paused') idlePausedStudy = false;
+      // Do not advance into a break while confirming an absence near the deadline.
+      if (
+        cameraOn &&
+        (state.settings.idlePause || state.study.config.stepAway) &&
+        state.study.status === 'running' &&
+        state.study.steps[state.study.index]?.kind === 'study' &&
+        state.study.deadline !== null &&
+        now >= state.study.deadline &&
+        cameraTracking.missingSince !== null &&
+        cameraTracking.missingSince < state.study.deadline &&
+        now - cameraTracking.missingSince < 6000
+      )
+        return;
       if (
         away &&
         state.study.status === 'running' &&
@@ -1448,6 +1550,7 @@ const settingsSchema = z.object({
   reducedMotion: z.boolean(),
   startAtLogin: z.boolean(),
   sound: z.boolean(),
+  chime: z.enum(['soft', 'wood', 'clear']).default('soft'),
   voice: z.boolean(),
   voiceURI: z.string().max(256).nullable().default(null),
   autoDelay: z.boolean(),
@@ -1474,6 +1577,8 @@ const settingsSchema = z.object({
       lean: z.number(),
       version: z.literal(2).optional(),
       neckLength: z.number().optional(),
+      eyeHeight: z.number().finite().optional(),
+      headScale: z.number().positive().optional(),
       shoulderSlope: z.number().optional(),
       headPitch: z.number().optional(),
       correctedDepth: z.number().optional(),
@@ -1500,7 +1605,8 @@ const settingsSchema = z.object({
   distanceHoldSeconds: z.number().min(3).max(30),
   distanceScale: z.number().min(1.1).max(1.6),
   distanceCooldownSeconds: z.number().min(15).max(600),
-  lowBlinkRate: z.number().min(1).max(30),
+  lowBlinkRate: z.number().int().min(1).max(30),
+  lowBlinkEnabled: z.boolean().default(true),
   postureHoldSeconds: z.number().min(5).max(120),
   cooldownMinutes: z.number().min(1).max(60),
 });

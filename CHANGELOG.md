@@ -1,5 +1,19 @@
 # ScreenWell changelog
 
+## 3.3.0 — Study timer, posture and reminder updates
+
+- Plan study time, breaks, water reminders and optional camera checks on one page. Review the schedule before starting.
+- Pause study after five seconds out of camera view and resume on a steady return. Scheduled breaks continue. Manual pause stops capture.
+- Compare eye height and head size with the shoulder line alongside head tilt, pitch and neck position. Recalibrate posture to use the new measurements.
+- Play a soft water drop by default. Choose Wooden keys or Clear bells in Settings. A too-close alert repeats every five seconds until resolved, dismissed or muted.
+- Open Features for a guide to the app, and Privacy & purpose for the lab team and survey dataset size.
+
+### Included from the local 3.2.0 build — Blink reminders and camera tracking
+
+- Set a blink reminder level in Settings or Camera. The alert shows the estimated count and your selected level, and clears when the count recovers.
+- Sample both eyes up to 20 times per second while keeping pose processing at its model-specific pace. Skip repeated frames and withhold minute estimates on sparse feeds.
+- Check head and shoulder turns before smoothing. Stop using old shoulder measurements for posture alerts when shoulders leave the frame.
+
 ## 3.1.1 — Mentor demo in Settings
 
 - Open a 12-day sample progress dashboard from Settings. Preview break and water reminders or jump to exercises from Demo controls.

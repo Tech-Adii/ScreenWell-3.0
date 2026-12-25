@@ -11,6 +11,7 @@ import {
 import { Settings, Snapshot } from '../shared/types';
 import { VisionController } from './useVision';
 import { Toggle } from './components';
+import { BlinkPreferences } from './BlinkPreferences';
 import ScreenDistance, { VisionModelPicker, qualityLabels } from './ScreenDistance';
 import { poseModels } from '../vision/models';
 import { visionConfig as visionCfg } from '../vision/config';
@@ -129,8 +130,8 @@ export default function Camera({
             )}
           </div>
           <p className="small-print muted">
-            Up to {poseModels[data.settings.visionMode].fps} frames/second ·{' '}
-            {poseModels[data.settings.visionMode].label} · no recording
+            Up to {visionCfg.blinkFps} fps for blinks · {poseModels[data.settings.visionMode].fps}{' '}
+            fps for posture · {poseModels[data.settings.visionMode].label} · no recording
           </p>
           {v.on && (
             <div className={`tracking-status quality-${v.metrics.quality}`}>
@@ -169,7 +170,9 @@ export default function Camera({
                 : v.on
                   ? v.metrics.blinksPerMinute === null
                     ? 'Allow 60 seconds of a clear face view for a full-minute rate.'
-                    : v.metrics.blinksPerMinute < data.settings.lowBlinkRate
+                    : data.settings.lowBlinkEnabled &&
+                        data.settings.enabled.eyes &&
+                        v.metrics.blinksPerMinute < data.settings.lowBlinkRate
                       ? 'A gentle reminder to blink and look around.'
                       : 'Your blink rhythm is being observed.'
                   : 'Camera off. Try the timed 20-20-20 eye rest.'}
@@ -256,7 +259,9 @@ export default function Camera({
               Recalibrate if you move the camera or change your seat.
             </small>
             {data.settings.baseline && data.settings.baseline.imageDepth === undefined && (
-              <small className="block muted">Calibrate again to use the improved posture measurements.</small>
+              <small className="block muted">
+                Calibrate again to use the improved posture measurements.
+              </small>
             )}
           </section>
         </div>
@@ -324,16 +329,7 @@ export default function Camera({
           </p>
         </div>
         <div className="form-row">
-          <label>
-            Low blink prompt below (per minute)
-            <input
-              type="number"
-              min={1}
-              max={30}
-              value={s.lowBlinkRate}
-              onChange={(e) => set({ ...s, lowBlinkRate: Number(e.target.value) })}
-            />
-          </label>
+          <BlinkPreferences draft={s} onChange={set} />
           <label>
             Score below 80 must persist for (seconds)
             <input
@@ -367,6 +363,7 @@ export default function Camera({
             void save({
               ...data.settings,
               lowBlinkRate: s.lowBlinkRate,
+              lowBlinkEnabled: s.lowBlinkEnabled,
               postureHoldSeconds: s.postureHoldSeconds,
               cooldownMinutes: s.cooldownMinutes,
               distanceHoldSeconds: s.distanceHoldSeconds,

@@ -12,6 +12,7 @@ export const en = {
   exerciseSafety: 'Stop if you feel pain. This is general wellness guidance, not medical advice.',
   navigation: {
     Home: 'Home',
+    Features: 'Features',
     'Study session': 'Study session',
     Overview: 'Overview',
     'Breaks & focus': 'Breaks & focus',

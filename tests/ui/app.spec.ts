@@ -124,7 +124,11 @@ test('onboarding, persistent profile, camera-free features, exports, demo, offli
     ).toBeVisible();
     await reopened.getByRole('button', { name: 'Mark Bring the screen to you as checked' }).click();
     await expect(reopened.getByText('1 of 5 checked in this visit')).toBeVisible();
-    await reopened.getByRole('button', { name: 'Privacy & purpose', exact: true }).click();
+    await reopened.getByRole('button', { name: 'Features', exact: true }).click();
+    await expect(reopened.locator('.feature-catalog .card')).toHaveCount(15);
+    await reopened.getByRole('button', { name: 'Open Privacy & purpose', exact: true }).click();
+    await expect(reopened.getByText(/About 360 entries/)).toBeVisible();
+    await expect(reopened.getByText(/Adithya R Kulkarni/)).toBeVisible();
     await expect(reopened.getByText('0 frames saved')).toBeVisible();
     const personalEvents = await reopened.evaluate(() =>
       window.screenwell.snapshot().then((s) => s.events.length),

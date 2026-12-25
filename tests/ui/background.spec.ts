@@ -49,7 +49,7 @@ test('selected study checks continue real offline inference when minimized and s
       Object.defineProperty(window, '__backgroundFrames', { get: () => count });
     });
     await page.getByRole('button', { name: 'Plan a study session', exact: true }).click();
-    await page.getByText('Customize session', { exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Customize session' })).toBeVisible();
     await page.getByRole('checkbox', { name: 'Count my blinks' }).check();
     await page.locator('.session-camera-consent input').check();
     await page.getByRole('button', { name: 'Start session', exact: true }).click();

@@ -102,3 +102,25 @@ test('returning to a comfortable distance clears an active distance alert', asyn
     await app.close();
   }
 });
+test('a sustained distance warning chimes every five seconds until recovery', async () => {
+  const { app, page } = await launch(3);
+  try {
+    const signals = await app.evaluateHandle(({ BrowserWindow }) => {
+      const times: number[] = [];
+      BrowserWindow.getAllWindows()[0].webContents.on('media-started-playing', () =>
+        times.push(Date.now()),
+      );
+      return times;
+    });
+    await feed(page, 9200, 'close');
+    const times = await signals.jsonValue();
+    expect(times).toHaveLength(2);
+    expect(times[1] - times[0]).toBeGreaterThan(4400);
+    expect(times[1] - times[0]).toBeLessThan(5700);
+    await feed(page, 5500, 'comfortable');
+    expect(await signals.jsonValue()).toHaveLength(2);
+    await signals.dispose();
+  } finally {
+    await app.close();
+  }
+});

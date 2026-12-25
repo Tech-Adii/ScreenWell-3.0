@@ -139,6 +139,72 @@ test('Windows taskbar countdown advances while the study window is minimized', a
     await app.close();
   }
 });
+test('walking away freezes study until a stable return', async () => {
+  const { app, page } = await launch((s) => {
+    s.config.stepAway = true;
+    s.config.cameraConsent = true;
+    s.remainingMs = 60000;
+    s.deadline = s.lastTickAt + s.remainingMs;
+  });
+  try {
+    await page.evaluate(async () => {
+      navigator.mediaDevices.getUserMedia = () => new Promise<MediaStream>(() => {});
+      await window.screenwell.studyAction({ type: 'resume', cameraConsent: true });
+      await window.screenwell.camera(true);
+    });
+    const feed = async (quality: TrackingQuality, frames = 1) => {
+      for (let i = 0; i < frames; i++) {
+        await app.evaluate(() => {
+          const previous = Date.now;
+          Date.now = () => previous() + 500;
+        });
+        await page.evaluate(
+          (quality) =>
+            window.screenwell.vision({
+              blinksPerMinute: null,
+              totalBlinks: 0,
+              posture: null,
+              present: quality === 'clear',
+              quality,
+              issues: [],
+              message: '',
+              ear: 0.3,
+              baseline: null,
+              ready: true,
+              faceMeasurement: null,
+              distanceRatio: null,
+              distanceState: 'unknown',
+              closeSeconds: 0,
+              inferenceMs: 10,
+            }),
+          quality,
+        );
+      }
+    };
+    const snapshot = () => page.evaluate(() => window.screenwell.snapshot());
+    await feed('clear', 3);
+    await feed('turned', 12);
+    expect((await snapshot()).study?.status).toBe('running');
+    await feed('no-face', 12);
+    const paused = await snapshot();
+    expect(paused.study).toMatchObject({ status: 'paused', presencePaused: true, deadline: null });
+    expect(paused.privacy.cameraOn).toBe(true);
+    await expect(page.getByText('Paused while you’re away.')).toBeVisible();
+    await feed('no-face', 5);
+    await feed('clear', 1);
+    expect((await snapshot()).study?.remainingMs).toBe(paused.study?.remainingMs);
+    expect((await snapshot()).study?.status).toBe('paused');
+    await feed('clear', 3);
+    const after = (await snapshot()).study!;
+    expect(after.status).toBe('running');
+    expect(after.awaySeconds).toBeGreaterThanOrEqual(7);
+    expect(Math.abs(after.deadline! - after.lastTickAt - paused.study!.remainingMs)).toBeLessThan(
+      1200,
+    );
+  } finally {
+    await app.close();
+  }
+});
 test('dim tracking stays on and time out of view only counts as a rest after confirmation', async () => {
   const { app, page, dir } = await launch((session) => {
     session.index = 1;
@@ -231,7 +297,7 @@ test('study wizard, previewed schedule, camera-free pause/resume, saved recovery
       .getByRole('group', { name: 'Planned study duration' })
       .getByRole('button', { name: '1 hour', exact: true })
       .click();
-    await page.getByText('Customize session', { exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Detect when I step away' })).toBeVisible();
     await page.getByRole('combobox', { name: 'Session exercise frequency' }).selectOption('30');
     const eyeRest = page.getByRole('combobox', { name: 'Session eye-rest duration' });
     await eyeRest.selectOption(String(storyBreakSeconds));
@@ -289,7 +355,7 @@ test('study profiles survive restart and require new permission for saved camera
   let { app, page } = original;
   const profile = 'Weekend practice';
   try {
-    await page.getByText('Customize session', { exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Detect when I step away' })).toBeVisible();
     await page.getByRole('button', { name: /Quick Review/ }).click();
     await expect(page.getByRole('spinbutton', { name: 'Custom study hours' })).toHaveValue('0.5');
     await expect(page.getByRole('combobox', { name: 'Session study block length' })).toHaveValue(
@@ -324,7 +390,7 @@ test('study profiles survive restart and require new permission for saved camera
     });
     page = await app.firstWindow();
     await page.getByRole('button', { name: 'Plan a study session', exact: true }).click();
-    await page.getByText('Customize session', { exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Detect when I step away' })).toBeVisible();
     await page.getByRole('button', { name: profile, exact: true }).click();
     await expect(page.getByRole('checkbox', { name: 'Check my screen distance' })).toBeChecked();
     await expect(
@@ -485,7 +551,7 @@ test('blink-only camera session initializes the local face worker with pose chec
       };
       Object.defineProperty(window, '__studyWorker', { get: () => seen });
     });
-    await page.getByText('Customize session', { exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Detect when I step away' })).toBeVisible();
     await page.getByRole('checkbox', { name: 'Count my blinks' }).check();
     await page.locator('.session-camera-consent input').check();
     await page.getByRole('button', { name: 'Start session', exact: true }).click();
@@ -523,7 +589,7 @@ test('camera permission failure remains usable and unchecked calibrations are re
       [false, true],
       [true, true],
     ]) {
-      await page.getByText('Customize session', { exact: true }).press('Enter');
+      await expect(page.getByRole('heading', { name: 'Customize session' })).toBeVisible();
       if (blinks) await page.getByRole('checkbox', { name: 'Count my blinks' }).click();
       if (posture) await page.getByRole('checkbox', { name: 'Check my posture' }).click();
       await expect(page.getByRole('button', { name: 'Start session', exact: true })).toBeDisabled();

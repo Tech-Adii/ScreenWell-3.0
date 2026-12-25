@@ -112,7 +112,9 @@ export function studyCameraAllowed(
   session: StudySession | null | undefined,
 ): boolean {
   return hasStudy(session)
-    ? session.cameraAuthorized && session.status !== 'paused' && studyHasCamera(session.config)
+    ? session.cameraAuthorized &&
+        (session.status !== 'paused' || !!session.presencePaused) &&
+        studyHasCamera(session.config)
     : settings.cameraConsent;
 }
 export function studySettings(

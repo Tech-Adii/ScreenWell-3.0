@@ -5,6 +5,21 @@ import { visionConfig as cfg } from './config';
 // wipe the smoothing history and restart the alert dwell; hold the last
 // reading for this long, then drop it.
 const briefInterruptionMs = 800;
+// Check the raw frame before smoothing so a quick turn can't inherit the
+// previous position or fall back to a misleading face-only score.
+export function turnedFromBaseline(
+  raw: Baseline | null,
+  base: Baseline | null,
+  face: FaceMeasurement | null,
+  reference: DistanceBaseline | null,
+) {
+  return (
+    (raw?.shoulderYaw !== undefined &&
+      base?.shoulderYaw !== undefined &&
+      Math.abs(raw.shoulderYaw - base.shoulderYaw) > 28) ||
+    !!(face && reference && Math.abs(face.yaw - reference.yaw) > 28)
+  );
+}
 // Blinks intentionally bypass this filter: smoothing their short closures loses events.
 class ScalarFilter {
   private history: number[] = [];
@@ -54,6 +69,8 @@ export class PostureFilter {
     for (const key of [
       'headOffset',
       'neckLength',
+      'eyeHeight',
+      'headScale',
       'shoulderSlope',
       'tilt',
       'lean',
@@ -75,8 +92,7 @@ export class PostureFilter {
     }
     const result = scorePosture(current, base, this.active);
     this.active = new Set(result.issues);
-    this.held =
-      result.score === null ? null : { score: result.score, issues: result.issues };
+    this.held = result.score === null ? null : { score: result.score, issues: result.issues };
     return result;
   }
 }
@@ -113,8 +129,7 @@ export class FacePostureFilter {
       this.active,
     );
     this.active = new Set(result.issues);
-    this.held =
-      result.score === null ? null : { score: result.score, issues: result.issues };
+    this.held = result.score === null ? null : { score: result.score, issues: result.issues };
     return result;
   }
 }

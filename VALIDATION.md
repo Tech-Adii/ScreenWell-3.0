@@ -1,5 +1,22 @@
 # Validation record
 
+## Windows 3.2.0 local build — blink and posture checks
+
+The blink reminder tests use a temporary profile and controlled inputs. A simulated minute of six short closures produced a six-blink alert at the default level of ten. A separate test set the level to 13, triggered a reminder at 12, returned to 13 to clear it and verified the cooldown. Additional tests cover disabled reminders, existing preferences, weak or missing frames, winks, head turns, unstable calibration and sparse sampling.
+
+### Sampling experiment
+
+Each trial simulates a single closure within two seconds of otherwise open eyes. We used open and closed eye aspect ratios of 0.30 and 0.09, with a threshold of 0.20. The onset moved across 100 evenly spaced offsets within a frame interval, starting 500 ms into each trial. We counted trials that reported exactly one blink.
+
+| Simulated closure | 3.1.1 at 6 fps (Balanced) | 3.2.0 at 20 fps (target) |
+| --- | ---: | ---: |
+| 80 ms | 48/100 | 100/100 |
+| 100 ms | 60/100 | 100/100 |
+| 150 ms | 90/100 | 100/100 |
+| 200 ms | 100/100 | 100/100 |
+
+These results isolate frame timing with ideal eye measurements. They do not measure real-world blink or posture accuracy. A physical camera may deliver fewer frames, especially on slower devices. For live validation, compare manually counted blinks and observed positions against the app across lighting conditions, glasses, distances and head angles. Record missed events and false alerts separately.
+
 ## Windows 3.1.0 camera rep counter — 17 December 2026
 
 All 170 unit tests passed, including 32 movement tests. The gradual movement test in [movement.test.ts](tests/unit/movement.test.ts) checks 108 simulated sets across four exercises, three frame rates (5, 6 and 8 fps), three shoulder widths and three movement speeds. The counter matched the expected cumulative counts after all 270 simulated repetitions. Additional cases cover jitter, brief movements, missing joints, uneven lifts, repeated sides, multiple people, frozen timestamps, zoom changes and tracking gaps.

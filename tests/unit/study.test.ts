@@ -3,6 +3,7 @@ import {
   createStudy,
   actStudy,
   tickStudy,
+  updatePresence,
   recoverStudy,
   studyConfigSchema,
   studyActionSchema,
@@ -32,6 +33,24 @@ const baseline: Baseline = {
   lean: 0,
 };
 describe('guided study plan', () => {
+  it('holds from departure, resumes from the same time and respects manual pauses', () => {
+    const s = actStudy(make({ stepAway: true, cameraConsent: true }), { type: 'begin' }, now);
+    const due = s.deadline!;
+    expect(updatePresence(s, now + 5000, false, now + 9999)).toBeNull();
+    expect(updatePresence(s, now + 5000, false, now + 10000)).toBe('paused');
+    const left = due - (now + 5000);
+    expect(studyRemaining(s, now + 80000)).toBe(left);
+    expect(studyCameraAllowed(defaults, s)).toBe(true);
+    const manual = actStudy(s, { type: 'pause' }, now + 12000);
+    expect(updatePresence(manual, null, true, now + 13000)).toBeNull();
+    expect(studyCameraAllowed(defaults, manual)).toBe(false);
+    expect(recoverStudy(s, now + 16000)?.presencePaused).toBeUndefined();
+    expect(updatePresence(s, null, true, now + 90000)).toBe('returned');
+    expect(studyRemaining(s, now + 91000)).toBe(left - 1000);
+    const rest = tickStudy({ ...s, lastTickAt: s.deadline! - 500 }, s.deadline!).session;
+    expect(updatePresence(rest, rest.lastTickAt, false, rest.lastTickAt + 6000)).toBeNull();
+    expect(rest.status).toBe('running');
+  });
   it('reviews an elapsed rest without changing the next step and rejects a repeat', () => {
     const session = make();
     session.index = 2;

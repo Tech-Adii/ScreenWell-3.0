@@ -4,6 +4,9 @@ import {
   calibratedThreshold,
   distance,
   eyeAspectRatio,
+  faceEar,
+  leftEye,
+  rightEye,
   largestFace,
   measurePosture,
   median,
@@ -74,6 +77,16 @@ describe('vision geometry', () => {
   });
 });
 describe('blink and sustained reminders', () => {
+  it('captures short bilateral closures across 20 different camera timing offsets', () => {
+    for (let start = 300; start < 500; start += 10) {
+      const b = new BlinkTracker();
+      for (let frame = 0; frame <= 20; frame++) {
+        const time = frame * 50 + (frame % 2 ? 2 : -2);
+        b.update(time >= start && time < start + 80 ? 0.1 : 0.3, time, 0.2);
+      }
+      expect(b.total).toBe(1);
+    }
+  });
   it('counts a completed blink, not each closed frame', () => {
     const b = new BlinkTracker();
     b.update(0.3, 0, 0.2);
@@ -95,10 +108,56 @@ describe('blink and sustained reminders', () => {
   it('waits a full observed minute and resets rate when the user leaves', () => {
     const b = new BlinkTracker();
     expect(b.update(0.3, 0, 0.2).rate).toBeNull();
-    for (let t = 1000; t < 60000; t += 1000) b.update(0.3, t, 0.2);
+    for (let t = 100; t < 60000; t += 100) b.update(0.3, t, 0.2);
     expect(b.update(0.3, 60000, 0.2).rate).toBe(0);
     expect(b.update(null, 61000, 0.2).rate).toBeNull();
     expect(b.update(0.3, 62000, 0.2).rate).toBeNull();
+  });
+  it('does not infer zero blinks from a one-frame-per-second feed', () => {
+    const b = new BlinkTracker();
+    for (let t = 0; t < 60000; t += 1000) b.update(0.3, t, 0.2);
+    expect(b.update(0.3, 60000, 0.2).rate).toBeNull();
+    for (let t = 60100; t < 120000; t += 100) b.update(0.3, t, 0.2);
+    expect(b.update(0.3, 120000, 0.2).rate).toBe(0);
+  });
+  it('tracks a rolling minute at 20 fps and removes the oldest completed blink exactly on time', () => {
+    const b = new BlinkTracker();
+    for (let t = 0; t < 60000; t += 50)
+      expect(b.update(t % 5000 === 50 ? 0.1 : 0.3, t, 0.2).rate).toBeNull();
+    expect(b.update(0.3, 60000, 0.2)).toMatchObject({ rate: 12, total: 12 });
+    expect(b.update(0.3, 60100, 0.2)).toMatchObject({ rate: 11, total: 12 });
+    expect(b.update(null, 60200, 0.2)).toMatchObject({ rate: null, total: 12 });
+  });
+  it('rejects a wink, tiny eyes, dropped closure frames and double-counted lid jitter', () => {
+    const face = Array.from({ length: 478 }, () => ({ x: 0, y: 0 }));
+    const eye = (indices: number[], ratio: number) => {
+      const h = ratio * 0.05;
+      [
+        [0, 0],
+        [0.03, h],
+        [0.07, h],
+        [0.1, 0],
+        [0.07, -h],
+        [0.03, -h],
+      ].forEach(([x, y], i) => {
+        face[indices[i]] = { x: x + 0.3, y: y + 0.4 };
+      });
+    };
+    eye(leftEye, 0.3);
+    eye(rightEye, 0.04);
+    expect(faceEar(face, 1)).toBeCloseTo(0.3);
+    expect(faceEar(face, 1, 80)).toBeNull();
+    eye(leftEye, 0.06);
+    expect(faceEar(face, 1)).toBeCloseTo(0.06);
+    const b = new BlinkTracker();
+    b.update(0.3, 0, 0.2);
+    b.update(0.1, 50, 0.2);
+    expect(b.update(0.3, 450, 0.2).total).toBe(0);
+    b.update(0.1, 500, 0.2);
+    expect(b.update(0.3, 550, 0.2).total).toBe(1);
+    b.update(0.1, 600, 0.2);
+    expect(b.update(0.3, 650, 0.2).total).toBe(1);
+    expect(calibratedThreshold(Array(50).fill(0.07))).toBeNull();
   });
   it('requires sustained evidence and applies cooldown', () => {
     const a = new SustainedAlert();

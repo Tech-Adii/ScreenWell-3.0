@@ -14,7 +14,6 @@ import {
   CameraOff,
   CalendarClock,
   Flag,
-  Leaf,
 } from 'lucide-react';
 import {
   Snapshot,
@@ -414,7 +413,9 @@ export default function StudySessionPage({
               {preparing
                 ? 'A comfortable start.'
                 : paused
-                  ? 'Your space is paused.'
+                  ? session.presencePaused
+                    ? 'Paused while you’re away.'
+                    : 'Your space is paused.'
                   : step.kind === 'study'
                     ? 'One block at a time.'
                     : step.kind === 'rest'
@@ -457,6 +458,23 @@ export default function StudySessionPage({
                     onClick={() => void act({ type: 'without-camera' })}
                   >
                     Begin without camera checks
+                  </button>
+                </>
+              ) : session.presencePaused ? (
+                <>
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => void act({ type: 'pause' })}
+                  >
+                    Stay paused and stop camera
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => void act({ type: 'without-camera' })}
+                  >
+                    Resume without camera
                   </button>
                 </>
               ) : paused ? (
@@ -561,9 +579,7 @@ export default function StudySessionPage({
           session.status === 'running' &&
           step.kind === 'rest' &&
           step.seconds >= storyBreakSeconds &&
-          left > 0 && (
-            <BreakStories key={`${session.id}-${step.id}`} remainingMs={left} />
-          )}
+          left > 0 && <BreakStories key={`${session.id}-${step.id}`} remainingMs={left} />}
         {session.status === 'running' && step.kind === 'exercise' && (
           <SessionExercise key={step.id} session={session} now={now} v={v} />
         )}
@@ -744,63 +760,275 @@ export default function StudySessionPage({
       <div className="study-heading">
         <div>
           <h1>Let’s plan your study, {data.settings.name}.</h1>
-          <p>Choose a duration. ScreenWell schedules the breaks.</p>
+          <p>Choose a profile or set your own timing, reminders and camera checks.</p>
         </div>
       </div>
-      <div className="planner-spread">
-        <section className="card session-time-card">
-          <div className="session-section-title">
-            <div>
-              <h2>How long are you planning to study?</h2>
-              <p>Study time excludes rests and exercise breaks.</p>
+      <StudyProfiles
+        presets={data.studyPresets}
+        config={config}
+        selected={selectedPreset}
+        disabled={busy}
+        invalid={invalid}
+        onLoad={loadPreset}
+      />
+
+      <h2 className="planner-heading" tabIndex={-1}>
+        Customize session
+      </h2>
+      <div className="session-setup-grid">
+        <div className="session-setup-controls">
+          <section className="card session-time-card">
+            <div className="session-section-title">
+              <div>
+                <h2>How long are you planning to study?</h2>
+                <p>Study time excludes rests and exercise breaks.</p>
+              </div>
             </div>
-          </div>
-          {tip(0)}
-          <div className="study-hour-options" role="group" aria-label="Planned study duration">
-            {[60, 120, 180].map((minutes) => (
-              <button
-                key={minutes}
-                aria-pressed={!custom && config.studyMinutes === minutes}
-                onClick={() => {
-                  setCustom(false);
-                  update('studyMinutes', minutes);
-                }}
-              >
-                <strong>{minutes / 60}</strong>
-                <span>{minutes === 60 ? 'hour' : 'hours'}</span>
+            {tip(0)}
+            <div className="study-hour-options" role="group" aria-label="Planned study duration">
+              {[60, 120, 180].map((minutes) => (
+                <button
+                  key={minutes}
+                  aria-pressed={!custom && config.studyMinutes === minutes}
+                  onClick={() => {
+                    setCustom(false);
+                    update('studyMinutes', minutes);
+                  }}
+                >
+                  <strong>{minutes / 60}</strong>
+                  <span>{minutes === 60 ? 'hour' : 'hours'}</span>
+                </button>
+              ))}
+              <button aria-pressed={custom} onClick={() => setCustom(true)}>
+                <Clock3 size={23} />
+                <span>Your timing</span>
               </button>
+            </div>
+            {custom && (
+              <label className="session-custom-hours">
+                Study hours
+                <input
+                  aria-label="Custom study hours"
+                  type="number"
+                  min={0.5}
+                  max={8}
+                  step={0.5}
+                  value={config.studyMinutes / 60}
+                  onChange={(e) => update('studyMinutes', Math.round(Number(e.target.value) * 60))}
+                />
+              </label>
+            )}
+            {tip(1)}
+            <div className="session-rhythm-preview">
+              <span>
+                <Play size={15} />
+                {config.blockMinutes} min study
+              </span>
+              <ArrowRight size={14} />
+              <span>
+                <Eye size={15} />
+                {duration(config.restSeconds)} look away
+              </span>
+            </div>
+          </section>
+          <section className="card session-choice-card">
+            <h2>Break reminders</h2>
+            <div className="session-preference-row">
+              <label>
+                Study block length
+                <select
+                  aria-label="Session study block length"
+                  value={config.blockMinutes}
+                  onChange={(e) => update('blockMinutes', Number(e.target.value))}
+                >
+                  {[...new Set([10, 15, 20, 25, 30, config.blockMinutes])]
+                    .sort((a, b) => a - b)
+                    .map((value) => (
+                      <option key={value} value={value}>
+                        {value} minutes
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                Eye-rest duration
+                <select
+                  aria-label="Session eye-rest duration"
+                  value={config.restSeconds}
+                  onChange={(e) => update('restSeconds', Number(e.target.value))}
+                >
+                  {[...new Set([20, 30, 60, storyBreakSeconds, config.restSeconds])]
+                    .sort((a, b) => a - b)
+                    .map((value) => (
+                      <option key={value} value={value}>
+                        {value === storyBreakSeconds
+                          ? '3 minutes · includes stories'
+                          : duration(value)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                Exercise reminder
+                <select
+                  aria-label="Session exercise frequency"
+                  value={config.exerciseEveryMinutes}
+                  onChange={(e) => update('exerciseEveryMinutes', Number(e.target.value))}
+                >
+                  <option value={60}>Every hour</option>
+                  <option value={30}>Every 30 min</option>
+                  <option value={90}>Every 90 min</option>
+                  <option value={0}>Off</option>
+                </select>
+              </label>
+            </div>
+            <Toggle
+              label="Remind me to drink water"
+              description="A gentle animated reminder after each look-away rest."
+              checked={config.water}
+              onChange={(value) => update('water', value)}
+            />
+          </section>
+        </div>
+        <div>
+          {tip(2)}
+          <section className="card session-choice-card">
+            <div className="session-section-title">
+              <div>
+                <h2>Which camera checks would help?</h2>
+                <p>Choose any checks for this session. The camera stays off until you allow it.</p>
+              </div>
+            </div>
+            <Toggle
+              label="Detect when I step away"
+              description="Pause after 5 seconds out of view. Return to resume. No calibration needed."
+              checked={!!config.stepAway}
+              onChange={(value) => update('stepAway', value)}
+            />
+            <Toggle
+              label="Count my blinks"
+              description="Count observed blinks and check blink rhythm on this device."
+              checked={config.blinks}
+              onChange={(value) => update('blinks', value)}
+            />
+            <Toggle
+              label="Check my posture"
+              description="Compare head angle, neck position and shoulders with your comfortable posture."
+              checked={config.posture}
+              onChange={(value) => update('posture', value)}
+            />
+            {config.posture && (
+              <label className="session-delay">
+                Alert after continuous poor posture
+                <select
+                  aria-label="Session posture alert delay"
+                  value={config.postureHoldSeconds}
+                  onChange={(e) => update('postureHoldSeconds', Number(e.target.value))}
+                >
+                  {[20, 25, 30].map((value) => (
+                    <option key={value} value={value}>
+                      {value} seconds
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <Toggle
+              label="Check my screen distance"
+              description="Calibrate a comfortable distance. Show relative distance and remind me after 10 seconds too close. No centimetre estimate."
+              checked={!!config.distance}
+              onChange={(value) => update('distance', value)}
+            />
+            {needsCamera ? (
+              <label className="session-camera-consent">
+                <input
+                  type="checkbox"
+                  checked={config.cameraConsent}
+                  onChange={(e) => update('cameraConsent', e.target.checked)}
+                />
+                <span>
+                  <strong>Allow the camera for these checks in this session</strong>
+                  <small>
+                    Checks continue when minimized.{' '}
+                    {data.settings.idlePause || config.stepAway
+                      ? 'Study pauses when you leave. The camera stays on to detect your return.'
+                      : 'Time out of view is logged locally.'}{' '}
+                    Pause manually or end to stop capture.
+                  </small>
+                </span>
+              </label>
+            ) : (
+              <div className="session-no-camera">
+                <CameraOff size={18} />
+                <span>No camera checks selected. The camera will stay off.</span>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+      {review && (
+        <section
+          className="card session-schedule"
+          id="session-schedule"
+          aria-label="Study schedule"
+        >
+          <ol className="session-plan-list">
+            {steps.map((item) => (
+              <li key={item.id} className={item.kind}>
+                <span>
+                  {item.kind === 'study' ? (
+                    <Play size={13} />
+                  ) : item.kind === 'rest' ? (
+                    <Eye size={13} />
+                  ) : (
+                    <Activity size={13} />
+                  )}
+                </span>
+                <div>
+                  <strong>
+                    {item.kind === 'study'
+                      ? 'Study block'
+                      : item.kind === 'rest'
+                        ? 'Look away from the screen'
+                        : 'Gentle exercise'}
+                  </strong>
+                  <small>
+                    {duration(item.seconds)}
+                    {item.kind === 'rest' && config.water ? ' · water reminder follows' : ''}
+                  </small>
+                </div>
+              </li>
             ))}
-            <button aria-pressed={custom} onClick={() => setCustom(true)}>
-              <Clock3 size={23} />
-              <span>Your timing</span>
-            </button>
-          </div>
-          {custom && (
-            <label className="session-custom-hours">
-              Study hours
-              <input
-                aria-label="Custom study hours"
-                type="number"
-                min={0.5}
-                max={8}
-                step={0.5}
-                value={config.studyMinutes / 60}
-                onChange={(e) => update('studyMinutes', Math.round(Number(e.target.value) * 60))}
-              />
-            </label>
-          )}
-          {tip(1)}
-          <div className="session-rhythm-preview">
-            <span>
-              <Play size={15} />
-              {config.blockMinutes} min study
-            </span>
-            <ArrowRight size={14} />
+          </ol>
+        </section>
+      )}
+      <section className="card session-review planner-ready" aria-label="Study plan preview">
+        <div>
+          <button
+            type="button"
+            className="text-button"
+            aria-expanded={review}
+            onClick={() => setReview(!review)}
+          >
+            {review ? 'Hide schedule' : 'Your plan · ' + config.studyMinutes + ' min of study'}
+            <ArrowUpRight size={15} />
+          </button>
+          <div className="session-review-facts">
             <span>
               <Eye size={15} />
-              {duration(config.restSeconds)} look away
+              {rests} look-away rests
+            </span>
+            <span>
+              <Activity size={15} />
+              {exerciseCount} exercise {exerciseCount === 1 ? 'break' : 'breaks'}
+            </span>
+            <span>
+              <Clock3 size={15} />
+              {duration(total)} including resets
             </span>
           </div>
+        </div>
+        <div>
           {tip(3)}
           <button
             className="primary session-start"
@@ -814,267 +1042,12 @@ export default function StudySessionPage({
           <p className="session-error" role="status">
             {error || (invalid ? 'Choose between 20 minutes and 8 hours of study.' : '')}
           </p>
-          <p className="small-print muted">
-            {needsCamera
-              ? 'Camera checks selected. Review your choices and permission under Customize session.'
-              : 'Camera off. Customize your session to add step-away detection or other camera checks.'}
-          </p>
-        </section>
-        <section className="plan-preview" aria-label="Study plan preview">
-          <img src="./study-desk.webp" alt="" />
-          <div className="plan-preview-copy">
-            <h2>Your plan</h2>
-            {invalid ? (
-              <p>Choose a valid duration to preview your breaks.</p>
-            ) : (
-              <>
-                <p>
-                  <strong>{config.studyMinutes}</strong> minutes of study
-                </p>
-                <div className="plan-counts">
-                  <span>
-                    <Eye size={17} />
-                    {rests} eye {rests === 1 ? 'rest' : 'rests'}
-                  </span>
-                  <span>
-                    <Activity size={17} />
-                    {exerciseCount} movement {exerciseCount === 1 ? 'break' : 'breaks'}
-                  </span>
-                </div>
-              </>
-            )}
-          </div>
-        </section>
-      </div>
-      {tip(2)}
-      <details className="session-customize">
-        <summary>Customize session</summary>
-        <StudyProfiles
-          presets={data.studyPresets}
-          config={config}
-          selected={selectedPreset}
-          disabled={busy}
-          invalid={invalid}
-          onLoad={loadPreset}
-        />
-        <div className="session-setup-grid">
-          <div className="session-setup-controls">
-            <section className="card session-choice-card">
-              <h2>Break reminders</h2>
-              <div className="session-preference-row">
-                <label>
-                  Study block length
-                  <select
-                    aria-label="Session study block length"
-                    value={config.blockMinutes}
-                    onChange={(e) => update('blockMinutes', Number(e.target.value))}
-                  >
-                    {[...new Set([10, 15, 20, 25, 30, config.blockMinutes])]
-                      .sort((a, b) => a - b)
-                      .map((value) => (
-                        <option key={value} value={value}>
-                          {value} minutes
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <label>
-                  Eye-rest duration
-                  <select
-                    aria-label="Session eye-rest duration"
-                    value={config.restSeconds}
-                    onChange={(e) => update('restSeconds', Number(e.target.value))}
-                  >
-                    {[...new Set([20, 30, 60, storyBreakSeconds, config.restSeconds])]
-                      .sort((a, b) => a - b)
-                      .map((value) => (
-                        <option key={value} value={value}>
-                          {value === storyBreakSeconds
-                            ? '3 minutes · includes stories'
-                            : duration(value)}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <label>
-                  Exercise reminder
-                  <select
-                    aria-label="Session exercise frequency"
-                    value={config.exerciseEveryMinutes}
-                    onChange={(e) => update('exerciseEveryMinutes', Number(e.target.value))}
-                  >
-                    <option value={60}>Every 1 hour of study</option>
-                    <option value={30}>Every 30 minutes of study</option>
-                    <option value={90}>Every 90 minutes of study</option>
-                    <option value={0}>No exercise reminders</option>
-                  </select>
-                </label>
-              </div>
-              <Toggle
-                label="Remind me to drink water"
-                description="A gentle animated reminder after each look-away rest."
-                checked={config.water}
-                onChange={(value) => update('water', value)}
-              />
-            </section>
-            <section className="card session-choice-card">
-              <div className="session-section-title">
-                <div>
-                  <h2>Which camera checks would help?</h2>
-                  <p>
-                    Choose the checks you want, or keep the camera off. Camera permission applies
-                    only to this session.
-                  </p>
-                </div>
-              </div>
-              <Toggle
-                label="Detect when I step away"
-                description="Use the camera to log time out of view. Requires no calibration."
-                checked={!!config.stepAway}
-                onChange={(value) => update('stepAway', value)}
-              />
-              <Toggle
-                label="Count my blinks"
-                description="Count observed blinks and check blink rhythm on this device."
-                checked={config.blinks}
-                onChange={(value) => update('blinks', value)}
-              />
-              <Toggle
-                label="Check my posture"
-                description="Calibrate your comfortable position, then nudge you after sustained poor posture."
-                checked={config.posture}
-                onChange={(value) => update('posture', value)}
-              />
-              {config.posture && (
-                <label className="session-delay">
-                  Alert after continuous poor posture
-                  <select
-                    aria-label="Session posture alert delay"
-                    value={config.postureHoldSeconds}
-                    onChange={(e) => update('postureHoldSeconds', Number(e.target.value))}
-                  >
-                    {[20, 25, 30].map((value) => (
-                      <option key={value} value={value}>
-                        {value} seconds
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <Toggle
-                label="Check my screen distance"
-                description="Calibrate a comfortable distance. Show relative distance and remind me after 10 seconds too close. No centimetre estimate."
-                checked={!!config.distance}
-                onChange={(value) => update('distance', value)}
-              />
-              {needsCamera ? (
-                <label className="session-camera-consent">
-                  <input
-                    type="checkbox"
-                    checked={config.cameraConsent}
-                    onChange={(e) => update('cameraConsent', e.target.checked)}
-                  />
-                  <span>
-                    <strong>Allow the camera for these checks in this session</strong>
-                    <small>
-                      We’ll start the camera, guide the selected calibrations, and then begin your
-                      timer. Checks continue when minimized. Pause or end the session to stop
-                      capture. Time out of view is logged on this device. You choose whether it
-                      counts as a scheduled break.
-                    </small>
-                  </span>
-                </label>
-              ) : (
-                <div className="session-no-camera">
-                  <CameraOff size={18} />
-                  <span>No camera checks selected. The camera will stay off.</span>
-                </div>
-              )}
-            </section>
-          </div>
-          <aside className="card session-review">
-            <div className="session-section-title">
-              <div>
-                <h2>Your session plan</h2>
-                <p>A rhythm you can pause or end at any time.</p>
-              </div>
-            </div>
-            <div className="session-plan-total">
-              <strong>
-                {Math.floor(config.studyMinutes / 60)}
-                <span>h</span>
-                {config.studyMinutes % 60 ? (
-                  <>
-                    {' '}
-                    {config.studyMinutes % 60}
-                    <span>m</span>
-                  </>
-                ) : null}
-              </strong>
-              <span>planned study time</span>
-            </div>
-            <div className="session-review-facts">
-              <span>
-                <Eye size={15} />
-                {rests} look-away rests
-              </span>
-              <span>
-                <Activity size={15} />
-                {exerciseCount} exercise {exerciseCount === 1 ? 'break' : 'breaks'}
-              </span>
-              <span>
-                <Clock3 size={15} />
-                {duration(total)} including resets
-              </span>
-            </div>
-            <ol className="session-plan-list">
-              {steps.slice(0, review ? undefined : 6).map((item) => (
-                <li key={item.id} className={item.kind}>
-                  <span>
-                    {item.kind === 'study' ? (
-                      <Play size={13} />
-                    ) : item.kind === 'rest' ? (
-                      <Eye size={13} />
-                    ) : (
-                      <Activity size={13} />
-                    )}
-                  </span>
-                  <div>
-                    <strong>
-                      {item.kind === 'study'
-                        ? 'Study block'
-                        : item.kind === 'rest'
-                          ? 'Look away from the screen'
-                          : 'Gentle exercise'}
-                    </strong>
-                    <small>
-                      {duration(item.seconds)}
-                      {item.kind === 'rest' && config.water ? ' · water reminder follows' : ''}
-                    </small>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            {steps.length > 6 && (
-              <button
-                className="text-button session-plan-expand"
-                onClick={() => setReview(!review)}
-              >
-                {review ? 'Show less' : `See all ${steps.length} steps`}
-                <ArrowUpRight size={13} />
-              </button>
-            )}
-            <p className="session-review-note">
-              Session reminders use the plan shown here. Off-for-today choices still apply. Camera
-              prompts rest during scheduled breaks.
-            </p>
-            <small className="session-review-footer">
-              <Leaf size={12} />
-              Your time, with a little more care.
-            </small>
-          </aside>
+
+          {needsCamera && !config.cameraConsent && (
+            <small>Allow the camera above or turn off the selected checks.</small>
+          )}
         </div>
-      </details>
+      </section>
     </div>
   );
 }

@@ -15,7 +15,7 @@ const setupSteps = [
   ],
   [
     'Make the plan yours',
-    'Open Customize session below to change reminders or choose blink, posture and screen-distance checks. The camera stays off unless you select checks and give permission.',
+    'Choose your reminders, step-away detection, blink, posture and screen-distance checks on this page. The camera stays off unless you select checks and give permission.',
   ],
   [
     'Start when you’re ready',

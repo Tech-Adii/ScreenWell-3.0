@@ -85,6 +85,7 @@ export function recoverStudy(input: StudySession | null, now: number): StudySess
   session.notices = [];
   session.lastTickAt = now;
   session.pauseReason = 'Your saved session is paused. Resume when you’re ready.';
+  delete session.presencePaused;
   return session;
 }
 function advance(session: StudySession, now: number) {
@@ -126,6 +127,44 @@ export function tickStudy(
   advance(session, now);
   return { session, changed: true, phaseChanged: true };
 }
+// A camera pause keeps the already authorised stream alive for return detection.
+// Manual pauses and restored sessions always revoke that authority.
+export function updatePresence(
+  session: StudySession,
+  missingSince: number | null,
+  returned: boolean,
+  now: number,
+): 'paused' | 'returned' | null {
+  if (!session.cameraAuthorized || session.steps[session.index]?.kind !== 'study') return null;
+  if (session.presencePaused && session.status === 'paused' && returned) {
+    session.status = 'running';
+    session.deadline = now + session.remainingMs;
+    session.lastTickAt = now;
+    session.pauseReason = '';
+    delete session.presencePaused;
+    return 'returned';
+  }
+  if (
+    session.status !== 'running' ||
+    session.deadline === null ||
+    missingSince === null ||
+    missingSince >= session.deadline ||
+    now - missingSince < 5000
+  )
+    return null;
+  session.remainingMs = Math.min(
+    session.steps[session.index].seconds * 1000,
+    session.deadline - missingSince,
+  );
+  session.status = 'paused';
+  session.deadline = null;
+  session.lastTickAt = now;
+  session.presencePaused = true;
+  session.pauseReason =
+    'Study time is on hold. The camera stays on and resumes the timer when you return.';
+  session.notices = [];
+  return 'paused';
+}
 export function actStudy(input: StudySession, action: StudyAction, now: number): StudySession {
   if (action.type === 'away-rest') {
     if (
@@ -141,6 +180,7 @@ export function actStudy(input: StudySession, action: StudyAction, now: number):
   }
   if (!hasStudy(input)) throw new Error('Start a study session first.');
   const session = structuredClone<StudySession>(input);
+  delete session.presencePaused;
   session.lastTickAt = now;
   switch (action.type) {
     case 'begin':
@@ -196,6 +236,7 @@ export function actStudy(input: StudySession, action: StudyAction, now: number):
       }
       break;
     case 'camera-off':
+      if (input.presencePaused) session.pauseReason = 'Camera stopped. Resume when you’re ready.';
       session.cameraAuthorized = false;
       break;
     case 'camera-on':

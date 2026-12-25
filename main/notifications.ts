@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { NotificationDelivery, WindowsNotificationSetting, Reminder } from '../shared/types';
 import { labels } from '../shared/defaults';
+import { blinkTitle } from '../shared/voice';
 export function parseWindowsSetting(value: string): WindowsNotificationSetting {
   return (
     (
@@ -101,18 +102,22 @@ export class DesktopDelivery {
     }
     try {
       const title =
-        reminder.reason === 'distance'
-          ? 'Move back a little'
-          : reminder.reason === 'study-rest'
-            ? 'Your study block is up'
-            : reminder.reason === 'study-exercise'
-              ? 'Time for a little movement'
-              : reminder.reason === 'study-finished'
-                ? 'Study session complete'
-                : labels[reminder.type];
+        reminder.reason === 'low-blink'
+          ? blinkTitle
+          : reminder.reason === 'distance'
+            ? 'Move back a little'
+            : reminder.reason === 'study-rest'
+              ? 'Your study block is up'
+              : reminder.reason === 'study-exercise'
+                ? 'Time for a little movement'
+                : reminder.reason === 'study-finished'
+                  ? 'Study session complete'
+                  : labels[reminder.type];
       const toast = this.deps.create(
         title,
-        'Open ScreenWell for your reminder, live camera readings and snooze controls.',
+        reminder.reason === 'low-blink'
+          ? 'Fewer blinks detected than your setting. Look away and blink gently.'
+          : 'Open ScreenWell for your reminder, live camera readings and snooze controls.',
       );
       this.toast = toast;
       toast.on('failed', () => {

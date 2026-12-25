@@ -60,40 +60,7 @@ for (const [name, hash] of Object.entries(expected))
   )
     throw new Error(`Model integrity check failed: ${name}`);
 await writeFile('assets/public/models/manifest.json', JSON.stringify(expected, null, 2));
-// A short, quiet chime synthesized at build time; no runtime synthesis or downloads.
-const rate = 22050,
-  count = (rate * 0.72) | 0,
-  wav = Buffer.alloc(44 + count * 2);
-wav.write('RIFF');
-wav.writeUInt32LE(36 + count * 2, 4);
-wav.write('WAVEfmt ', 8);
-wav.writeUInt32LE(16, 16);
-wav.writeUInt16LE(1, 20);
-wav.writeUInt16LE(1, 22);
-wav.writeUInt32LE(rate, 24);
-wav.writeUInt32LE(rate * 2, 28);
-wav.writeUInt16LE(2, 32);
-wav.writeUInt16LE(16, 34);
-wav.write('data', 36);
-wav.writeUInt32LE(count * 2, 40);
-for (let i = 0; i < count; i++) {
-  const t = i / rate;
-  const elapsed = t < 0.22 ? t : t - 0.22;
-  const frequency = t < 0.22 ? 660 : 880;
-  const gain =
-    Math.min(elapsed * 70, 1) *
-    Math.exp(-elapsed * 8) *
-    Math.min((t < 0.22 ? 0.22 - t : 0.72 - t) * 60, 1) *
-    (t < 0.22 ? 0.34 : 0.29);
-  wav.writeInt16LE(
-    Math.round(
-      (Math.sin(elapsed * 2 * Math.PI * frequency) +
-        0.18 * Math.sin(elapsed * 4 * Math.PI * frequency)) * gain * 32767,
-    ),
-    44 + i * 2,
-  );
-}
-await writeFile('assets/public/chime.wav', wav);
+await import('./chimes.mjs');
 await mkdir('assets/public/fonts', { recursive: true });
 for (const weight of [400, 600, 700])
   await copyFile(

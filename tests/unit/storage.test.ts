@@ -6,6 +6,15 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 describe('local SQLite storage', () => {
+  it('preserves a saved blink level on upgrade and stores the new toggle independently', () => {
+    const s = new Store(':memory:');
+    expect(s.settings().lowBlinkRate).toBe(10);
+    s.set('settings', { lowBlinkRate: 8 });
+    expect(s.settings()).toMatchObject({ lowBlinkRate: 8, lowBlinkEnabled: true });
+    s.set('settings', { ...s.settings(), lowBlinkEnabled: false, lowBlinkRate: 12 });
+    expect(s.settings()).toMatchObject({ lowBlinkRate: 12, lowBlinkEnabled: false });
+    s.close();
+  });
   it('adds appearance preferences to an older profile without losing its saved theme or history', () => {
     const s = new Store(':memory:');
     const legacy: Record<string, unknown> = {

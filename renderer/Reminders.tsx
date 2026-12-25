@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Coffee, Droplets, Eye, Activity, X, Clock3, Headphones, Footprints, ScanFace } from 'lucide-react';
+import {
+  Coffee,
+  Droplets,
+  Eye,
+  Activity,
+  X,
+  Clock3,
+  Headphones,
+  Footprints,
+  ScanFace,
+} from 'lucide-react';
 import { Snapshot, ReminderAction } from '../shared/types';
 import { defaults, labels } from '../shared/defaults';
 import { useAppearance } from './useAppearance';
@@ -8,7 +18,7 @@ import { formatCountdown } from '../shared/wellness';
 import { LiveMonitor } from './LiveMonitor';
 import { studySettings } from '../shared/study';
 import ReminderGuide from './ReminderGuide';
-import { reminderSpeech } from '../shared/voice';
+import { blinkTitle, reminderSpeech, blinkMessage } from '../shared/voice';
 import AwayRestReview from './AwayRestReview';
 import { currentStudyRest } from '../shared/break-stories';
 function SessionReminderArt({ kind }: { kind: string }) {
@@ -81,11 +91,13 @@ export function ReminderCard({
         finished: 'Your study session is complete.',
         rest: 'Time for an eye break.',
       }[kind]
-    : r.reason === 'distance'
-      ? 'Move back a little'
-      : r.type === 'eyes'
-        ? 'Time for an eye break.'
-        : labels[r.type];
+    : r.reason === 'low-blink'
+      ? blinkTitle
+      : r.reason === 'distance'
+        ? 'Move back a little'
+        : r.type === 'eyes'
+          ? 'Time for an eye break.'
+          : labels[r.type];
   const copy = session
     ? {
         water:
@@ -95,22 +107,24 @@ export function ReminderCard({
           'Your planned study time is up. Step away from the screen and take a little time for yourself.',
         rest: 'How would you like to spend this break?',
       }[kind]
-    : r.reason === 'distance'
-      ? `You’ve been closer than your calibrated position for ${studySettings(data.settings, data.study).distanceHoldSeconds} seconds. Gently sit back and give yourself a little more space.`
-      : {
-          break: 'A small pause may help you return with a little more ease.',
-          water: 'If it feels right, take a sip. Your work can wait a moment.',
-          eyes:
-            r.source === 'vision'
-              ? 'Remember to blink 👀. Look around for a moment.'
-              : 'Look at something about 20 feet away. Give your eyes 20 quiet seconds.',
-          stretch:
-            'You’ve reached your scheduled movement break. Step away for a short walk, or try these movements.',
-          posture:
-            r.source === 'vision'
-              ? 'Your posture score has stayed below 80. Please sit straight in a comfortable position, relax your shoulders and keep your feet supported.'
-              : 'Feet comfortable? Shoulders relaxed? Take a moment to check in.',
-        }[r.type];
+    : r.reason === 'low-blink'
+      ? blinkMessage(r)
+      : r.reason === 'distance'
+        ? `You’ve been closer than your calibrated position for ${studySettings(data.settings, data.study).distanceHoldSeconds} seconds. Gently sit back and give yourself a little more space.`
+        : {
+            break: 'A small pause may help you return with a little more ease.',
+            water: 'If it feels right, take a sip. Your work can wait a moment.',
+            eyes:
+              r.source === 'vision'
+                ? 'Remember to blink 👀. Look around for a moment.'
+                : 'Look at something about 20 feet away. Give your eyes 20 quiet seconds.',
+            stretch:
+              'You’ve reached your scheduled movement break. Step away for a short walk, or try these movements.',
+            posture:
+              r.source === 'vision'
+                ? 'Your posture score has stayed below 80. Please sit straight in a comfortable position, relax your shoulders and keep your feet supported.'
+                : 'Feet comfortable? Shoulders relaxed? Take a moment to check in.',
+          }[r.type];
   return (
     <section
       className={`reminder-card ${data.settings.style} ${session ? 'session-reminder' : ''}`}
@@ -188,7 +202,9 @@ export function ReminderCard({
             </button>
           </div>
         )}
-        {pickBreak && <p className="session-reminder-caption">A story gives you up to 3 minutes from now.</p>}
+        {pickBreak && (
+          <p className="session-reminder-caption">A story gives you up to 3 minutes from now.</p>
+        )}
         {!pickBreak && (r.type === 'eyes' || r.type === 'stretch') && (
           <ReminderGuide key={r.id} eyes={r.type === 'eyes'} voice={data.settings.voice} />
         )}

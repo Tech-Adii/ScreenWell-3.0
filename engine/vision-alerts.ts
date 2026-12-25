@@ -4,13 +4,11 @@ export type VisionAlertReason = 'distance' | 'posture' | 'low-blink' | 'eyes-clo
 export class VisionAlerts {
   private distance = new Dwell();
   private posture = new Dwell();
-  private eyes = new Dwell();
   private closure = new Dwell();
   private last: Partial<Record<VisionAlertReason, number>> = {};
   resetEvidence() {
     this.distance.reset();
     this.posture.reset();
-    this.eyes.reset();
     this.closure.reset();
   }
   observe(
@@ -39,13 +37,15 @@ export class VisionAlerts {
         m.posture < 80,
       now,
     );
-    const blink = this.eyes.observe(
+    // A non-null rate already represents a full, observed rolling minute.
+    const blink =
       reliable &&
-        eyesAllowed &&
-        m.blinksPerMinute !== null &&
-        m.blinksPerMinute < settings.lowBlinkRate,
-      now,
-    );
+      eyesAllowed &&
+      settings.lowBlinkEnabled &&
+      !m.issues.includes('eyes closed') &&
+      m.blinksPerMinute !== null &&
+      m.blinksPerMinute >= 0 &&
+      m.blinksPerMinute < settings.lowBlinkRate;
     const closure = this.closure.observe(
       reliable && eyesAllowed && m.issues.includes('eyes closed'),
       now,
@@ -58,7 +58,7 @@ export class VisionAlerts {
       ],
       ['posture', posture >= settings.postureHoldSeconds * 1000, settings.cooldownMinutes * 60000],
       ['eyes-closed', closure >= 2000, settings.cooldownMinutes * 60000],
-      ['low-blink', blink >= 1000, settings.cooldownMinutes * 60000],
+      ['low-blink', blink, settings.cooldownMinutes * 60000],
     ];
     return (
       candidates.find(
