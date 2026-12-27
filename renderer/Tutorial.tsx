@@ -11,7 +11,7 @@ const setupSteps = [
   ],
   [
     'See when to take a break',
-    'This row shows when to look away. At a reminder, choose Start eye exercises, log a drink of water, or follow a guided stretch.',
+    'Pick your break length. When the reminder appears, rest your eyes, take a walk, play music, listen to a story or try a stretch.',
   ],
   [
     'Make the plan yours',

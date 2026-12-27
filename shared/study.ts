@@ -70,10 +70,7 @@ export function studyPlan(config: StudyConfig): StudyStep[] {
   let studied = 0;
   while (studied < config.studyMinutes) {
     const regular = (Math.floor(studied / config.blockMinutes) + 1) * config.blockMinutes;
-    const exercise = config.exerciseEveryMinutes
-      ? (Math.floor(studied / config.exerciseEveryMinutes) + 1) * config.exerciseEveryMinutes
-      : Infinity;
-    const next = Math.min(config.studyMinutes, regular, exercise);
+    const next = Math.min(config.studyMinutes, regular);
     steps.push({
       id: steps.length,
       kind: 'study',
@@ -86,13 +83,6 @@ export function studyPlan(config: StudyConfig): StudyStep[] {
         id: steps.length,
         kind: 'rest',
         seconds: config.restSeconds,
-        studyMinutes: next,
-      });
-    if (next === exercise)
-      steps.push({
-        id: steps.length,
-        kind: 'exercise',
-        seconds: config.exerciseSeconds,
         studyMinutes: next,
       });
   }

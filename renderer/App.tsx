@@ -1,3 +1,5 @@
+import MusicBreak from './MusicBreak';
+import { ArrowLeft, PanelLeft, Music } from 'lucide-react';
 import { useCallback, useEffect, useState, useRef, useMemo } from 'react';
 import {
   Droplets,
@@ -49,10 +51,11 @@ import CommandMenu, { QuickCommand } from './CommandMenu';
 import StudySessionPage from './StudySession';
 import BreakStories from './BreakStories';
 import { hasStudy, studyRemaining, studySettings, studyVisionSelection } from '../shared/study';
-import { currentStudyRest, stretchBreakSeconds } from '../shared/break-stories';
+import { currentStudyRest } from '../shared/break-stories';
 import { speakOffline, stopSpeech } from './speech';
 import { reminderSpeech } from '../shared/voice';
 type Page =
+  | 'Music'
   | 'Features'
   | 'Home'
   | 'Study session'
@@ -71,7 +74,7 @@ const navGroups = [
     label: 'Workspace',
     items: [
       { name: 'Home', icon: House },
-      { name: 'Features', icon: LayoutGrid },
+
       { name: 'Study session', icon: BookOpen },
       { name: 'Your progress', icon: ChartNoAxesCombined },
     ],
@@ -81,6 +84,7 @@ const navGroups = [
     items: [
       { name: 'Eye Rest', icon: Eye },
       { name: 'Stories', icon: Headphones },
+      { name: 'Music', icon: Music },
       { name: 'Move & reset', icon: Activity },
       { name: 'Hydration', icon: Droplets },
     ],
@@ -110,6 +114,22 @@ export default function App() {
   const { page } = route;
   const setPage = (page: Page) =>
     setRoute((current) => (current.page === page ? current : { page, guide: false }));
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('compactSidebar') === '1');
+  const history = useRef<Page[]>([]);
+  const previous = useRef<Page>(page);
+  useEffect(() => {
+    if (previous.current !== page) {
+      history.current = [...history.current.slice(-49), previous.current];
+      previous.current = page;
+      window.scrollTo(0, 0);
+    }
+  }, [page]);
+  function goBack() {
+    const target = history.current.pop() ?? 'Home';
+    previous.current = target;
+    setPage(target);
+    window.scrollTo(0, 0);
+  }
   const openTutorial = () => setRoute({ page: 'Study session', guide: true });
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
@@ -180,17 +200,25 @@ export default function App() {
       .at(-1);
     if (accepted && accepted.id > lastAccepted.current) {
       lastAccepted.current = accepted.id;
-      if (accepted.detail === 'study-story' || accepted.detail === 'study-stretch-break') {
+      if (
+        ['study-story', 'study-stretch-break', 'study-rest-eyes', 'study-music'].includes(
+          accepted.detail,
+        )
+      ) {
         const rest = currentStudyRest(data.study, Date.now());
-        if (rest && accepted.detail === 'study-story') {
+        if (rest && accepted.detail === 'study-music') {
+          setRoute({ page: 'Music', guide: false, breakId: rest.id });
+        } else if (rest && accepted.detail === 'study-story') {
           setRoute({ page: 'Stories', guide: false, breakId: rest.id });
         } else if (rest) {
-          const items = coachRoutine('stretch').slice(0, 4);
+          const items = coachRoutine(
+            accepted.detail === 'study-rest-eyes' ? 'eyes' : 'stretch',
+          ).slice(0, 4);
           setPage('Study session');
           setRoutine({
             breakId: rest.id,
             id: String(accepted.id),
-            items: items.map((item) => ({ ...item, seconds: stretchBreakSeconds / items.length })),
+            items: items.map((item) => ({ ...item, seconds: rest.step.seconds / items.length })),
           });
         }
       } else if (['eyes', 'study-eyes', 'stretch', 'study-stretch'].includes(accepted.detail)) {
@@ -311,7 +339,7 @@ export default function App() {
   if (!data)
     return (
       <div className="loading">
-        <Brand />
+        <Brand compact={collapsed} />
         <p>Making a little room for you…</p>
       </div>
     );
@@ -325,7 +353,7 @@ export default function App() {
       />
     );
   const commands: QuickCommand[] = [
-    ...nav.map((item) => ({
+    ...[...nav, { name: 'Features' as const, icon: LayoutGrid }].map((item) => ({
       id: item.name,
       title: item.name,
       detail:
@@ -359,14 +387,6 @@ export default function App() {
       run: () => setBreathing(true),
     },
     {
-      id: 'mentor-demo',
-      title: 'Mentor demo',
-      detail: 'Show sample progress and preview reminders in Settings.',
-      keywords: 'presentation demonstration sample activity mentor',
-      icon: Palette,
-      run: () => setPage('Settings'),
-    },
-    {
       id: 'appearance',
       title: 'Personalise your theme',
       detail: 'Colour stories, custom palettes and motion.',
@@ -392,12 +412,12 @@ export default function App() {
     },
   ];
   return (
-    <div className="app-layout">
+    <div className={collapsed ? 'app-layout compact-sidebar' : 'app-layout'}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
       <aside className="sidebar">
-        <Brand />
+        <Brand compact={collapsed} />
 
         <nav aria-label="Main navigation">
           {navGroups.map((group) => (
@@ -406,6 +426,8 @@ export default function App() {
               {group.items.map(({ name, icon: Icon }) => (
                 <button
                   key={name}
+                  title={messages.navigation[name]}
+                  aria-label={messages.navigation[name]}
                   className={`nav-item ${page === name ? 'active' : ''}`}
                   onClick={() => setPage(name)}
                   aria-current={page === name ? 'page' : undefined}
@@ -420,6 +442,8 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <button
+            title="Privacy & purpose"
+            aria-label="Privacy & purpose"
             className={`nav-item ${page === 'Privacy' ? 'active' : ''}`}
             onClick={() => setPage('Privacy')}
           >
@@ -427,13 +451,31 @@ export default function App() {
             Privacy & purpose
           </button>
           <button
+            title="Features"
+            aria-label="Features"
+            className={
+              page === 'Features' ? 'nav-item active features-link' : 'nav-item features-link'
+            }
+            onClick={() => setPage('Features')}
+          >
+            <LayoutGrid size={19} />
+            Features
+          </button>
+          <button
+            title="Settings"
+            aria-label="Settings"
             className={`nav-item ${page === 'Settings' ? 'active' : ''}`}
             onClick={() => setPage('Settings')}
           >
             <SettingsIcon size={19} />
             Settings
           </button>
-          <button className="profile-button" onClick={() => setPage('Profile')}>
+          <button
+            className="profile-button"
+            title="Profile"
+            aria-label="Profile"
+            onClick={() => setPage('Profile')}
+          >
             <Avatar name={data.settings.name} photo={data.settings.profilePhoto} />
             <span>
               <strong>{data.settings.name}</strong>
@@ -447,7 +489,26 @@ export default function App() {
         <AmbientScene />
         <header className="topbar">
           <div className="breadcrumb">
-            Your space <ChevronRight size={13} />
+            <button
+              className="icon-button"
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              onClick={() => {
+                localStorage.setItem('compactSidebar', collapsed ? '0' : '1');
+                setCollapsed(!collapsed);
+              }}
+            >
+              <PanelLeft size={20} />
+            </button>
+            <button
+              className="icon-button"
+              title="Back"
+              aria-label="Back"
+              disabled={!history.current.length && page === 'Home' && previous.current === 'Home'}
+              onClick={goBack}
+            >
+              <ArrowLeft size={20} />
+            </button>
             <strong>{page}</strong>
           </div>
           <div className="topbar-right">
@@ -500,16 +561,7 @@ export default function App() {
             <button onClick={() => void window.screenwell.focus(null)}>Resume reminders</button>
           </div>
         )}
-        {data.demo && (
-          <div className="demo-banner">
-            <span>DEMO MODE · sample activity · your real data is untouched</span>
-            {page !== 'Settings' && (
-              <button onClick={() => setPage('Settings')}>Demo controls</button>
-            )}
-            <button onClick={() => void window.screenwell.demo(false)}>Leave demo mode</button>
-          </div>
-        )}
-        <main id="main" tabIndex={-1} key={page === 'Privacy' ? page : page + String(data.demo)}>
+        <main id="main" tabIndex={-1} key={page}>
           {hasStudy(data.study) && page !== 'Study session' && page !== 'Home' && (
             <div className="session-active-ribbon">
               <BookOpen size={17} />
@@ -553,19 +605,12 @@ export default function App() {
             />
           ) : page === 'Profile' ? (
             <Profile
-              demo={data.demo}
               settings={data.settings}
               save={save}
               remove={() => void window.screenwell.deleteData().then(setData)}
             />
           ) : page === 'Settings' ? (
-            <Settings
-              settings={data.settings}
-              save={save}
-              openTutorial={openTutorial}
-              demo={data.demo}
-              navigate={setPage}
-            />
+            <Settings settings={data.settings} save={save} openTutorial={openTutorial} />
           ) : page === 'Features' ? (
             <Features navigate={setPage} />
           ) : page === 'Privacy' ? (
@@ -587,6 +632,11 @@ export default function App() {
             />
           ) : page === 'Eye Rest' ? (
             <EyeRest start={(items) => void startRoutine(items)} />
+          ) : page === 'Music' ? (
+            <MusicBreak
+              key={activeRestId ?? 'library'}
+              remainingMs={activeRest ? studyRemaining(activeRest.session, now) : undefined}
+            />
           ) : page === 'Stories' ? (
             <BreakStories
               key={route.breakId ?? 'library'}

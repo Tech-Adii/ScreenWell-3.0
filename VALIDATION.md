@@ -1,5 +1,13 @@
 # Validation record
 
+## Windows 3.4.0 local build
+
+- 180 unit tests and 35 desktop tests passed. The Linux shutdown test was skipped on Windows.
+- Checked startup without a countdown, navigation, offline story playback, a two-track music break, eye and stretch guides, and the end chime with hydration disabled. Verified water settings across a restart and confirmed the sample mode controls and APIs are absent.
+- Verified 218 compiled files and four local models. Camera tests used synthetic inputs and do not establish real-world accuracy.
+- Updated an existing Windows x64 installation from 3.3.0 with the unsigned setup. All 72 installed files matched the package. Checked the installed interface with a temporary profile, then reopened the existing profile and verified that its event history was intact.
+
+
 ## Windows 3.2.0 local build — blink and posture checks
 
 The blink reminder tests use a temporary profile and controlled inputs. A simulated minute of six short closures produced a six-blink alert at the default level of ten. A separate test set the level to 13, triggered a reminder at 12, returned to 13 to clear it and verified the cooldown. Additional tests cover disabled reminders, existing preferences, weak or missing frames, winks, head turns, unstable calibration and sparse sampling.

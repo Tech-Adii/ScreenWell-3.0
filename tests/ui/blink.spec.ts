@@ -38,13 +38,19 @@ test('blink preferences, estimated count, recovery and cooldown', async () => {
     const snapshot = () => page.evaluate(() => window.screenwell.snapshot());
     await button('Settings').click();
     const level = page.getByRole('combobox', { name: /Remind me below/ });
+    await expect(level).toHaveCount(0);
+    await button('Study session').click();
+    const track = page.getByRole('checkbox', { name: 'Count my blinks' });
+    await track.check();
     await expect(level).toHaveValue('10');
     await level.selectOption('13');
     const toggle = page.getByRole('checkbox', { name: 'Low blink reminders' });
     await toggle.uncheck();
     await expect(level).toBeDisabled();
-    await button('Save preferences').click();
+    await track.uncheck();
+    await button('Start session').click();
     await expect.poll(async () => (await snapshot()).settings.lowBlinkEnabled).toBe(false);
+    await page.evaluate(() => window.screenwell.studyAction({ type: 'end' }));
     await page.evaluate(() => window.screenwell.camera(true));
     const feed = (rate: number | null) =>
       page.evaluate(async (rate) => {
@@ -68,11 +74,13 @@ test('blink preferences, estimated count, recovery and cooldown', async () => {
       }, rate);
     await feed(0);
     expect((await snapshot()).engine.pending).toBeNull();
-    await toggle.check();
-    await button('Save preferences').click();
-    await expect.poll(async () => (await snapshot()).settings.lowBlinkEnabled).toBe(true);
+    await page.evaluate(async () => {
+      const s = await window.screenwell.snapshot();
+      await window.screenwell.settings({ ...s.settings, lowBlinkEnabled: true });
+    });
+    expect((await snapshot()).settings.lowBlinkRate).toBe(13);
     await button('Camera').click();
-    await expect(level).toHaveValue('13');
+    await expect(level).toHaveCount(0);
     await feed(null);
     await feed(13);
     expect((await snapshot()).engine.pending).toBeNull();

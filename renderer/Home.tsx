@@ -56,7 +56,7 @@ export default function Home({
   const currentStep = active ? study.steps[study.index] : null;
   const stepLabel =
     currentStep?.kind === 'rest'
-      ? 'Eye rest'
+      ? 'Break'
       : currentStep?.kind === 'exercise'
         ? 'Movement break'
         : 'Study block';
@@ -92,8 +92,7 @@ export default function Home({
             </div>
           ) : (
             <p>
-              Choose how long you want to study. ScreenWell will plan eye rests and movement breaks
-              for you.
+              Set your study blocks and breaks. Your timer starts only when you start a session.
             </p>
           )}
           <button type="button" className="primary home-start" onClick={openStudy}>

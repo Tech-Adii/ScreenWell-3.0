@@ -216,8 +216,7 @@ html[data-motion='true'] .exercise-card:hover .exercise-art {
 .toast {
   animation: polish-toast-enter 0.35s cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
 }
-.focus-banner,
-.demo-banner {
+.focus-banner {
   animation: polish-banner-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .hero-art {

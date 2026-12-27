@@ -22,6 +22,7 @@ export default function BreakStories({ remainingMs }: { remainingMs?: number }) 
   const cancelSpeech = useRef<(() => void) | undefined>(undefined);
   const [language, setLanguage] = useState<StoryLanguage | ''>(timed ? '' : 'en');
   const [category, setCategory] = useState<StoryCategory>('any');
+  const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState('');
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState('');
@@ -34,10 +35,13 @@ export default function BreakStories({ remainingMs }: { remainingMs?: number }) 
     () => (language ? storiesFor(language, category) : noStories),
     [language, category],
   );
+  const matching = stories.filter((story) =>
+    story.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+  );
   const selected = stories.find((story) => story.id === selectedId);
   const fits = (story: Story) =>
     remainingMs === undefined || storyFits(story.seconds / rate, remainingMs);
-  const playable = stories.filter(fits);
+  const playable = matching.filter(fits);
 
   useEffect(() => {
     const audio = player.current;
@@ -100,7 +104,7 @@ export default function BreakStories({ remainingMs }: { remainingMs?: number }) 
           <p className="muted">
             {timed
               ? 'Choose a language and a category, then look away as you listen.'
-              : '30 short stories to listen to in English, Hindi, or Kannada.'}
+              : '150 stories · Every story has audio and text in English, Hindi and Kannada.'}
           </p>
         </div>
       </div>
@@ -111,6 +115,8 @@ export default function BreakStories({ remainingMs }: { remainingMs?: number }) 
             value={language}
             disabled={playing}
             onChange={(event) => {
+              setCategory('any');
+              setQuery('');
               setLanguage(event.target.value as StoryLanguage | '');
               setVoiceURI('');
               setSelectedId('');
@@ -134,15 +140,18 @@ export default function BreakStories({ remainingMs }: { remainingMs?: number }) 
             disabled={playing || !language}
             onChange={(event) => {
               setCategory(event.target.value as StoryCategory);
+              setQuery('');
               setSelectedId('');
               setStatus('');
             }}
           >
-            {Object.entries(storyCategories).map(([code, name]) => (
-              <option value={code} key={code}>
-                {name}
-              </option>
-            ))}
+            {Object.entries(storyCategories)
+
+              .map(([code, name]) => (
+                <option value={code} key={code}>
+                  {name} · {language ? storiesFor(language, code as StoryCategory).length : ''}
+                </option>
+              ))}
           </select>
         </label>
         <button className="primary" onClick={playRandom} disabled={playing || !playable.length}>
@@ -150,6 +159,20 @@ export default function BreakStories({ remainingMs }: { remainingMs?: number }) 
         </button>
       </div>
       <div className="break-story-controls">
+        <label>
+          Search titles
+          <input
+            type="search"
+            placeholder="Find a story"
+            disabled={playing || !language}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSelectedId('');
+              setStatus('');
+            }}
+          />
+        </label>
         <label>
           Browse stories
           <select
@@ -163,10 +186,14 @@ export default function BreakStories({ remainingMs }: { remainingMs?: number }) 
             }}
           >
             <option value="" disabled>
-              {stories.length ? `Choose from ${stories.length} stories` : 'Choose a language first'}
+              {matching.length
+                ? 'Choose from ' + matching.length + (matching.length === 1 ? ' story' : ' stories')
+                : language
+                  ? 'No matches'
+                  : 'Choose a language first'}
             </option>
-            {stories.map((story) => (
-              <option value={story.id} key={story.id}>
+            {matching.map((story) => (
+              <option value={story.id} key={story.id} disabled={!fits(story)}>
                 {story.title} · {formatCountdown(story.seconds * 1000)}
               </option>
             ))}
@@ -265,8 +292,8 @@ export default function BreakStories({ remainingMs }: { remainingMs?: number }) 
       <div className="break-story-footer muted">
         <p className="break-story-status" role="status">
           {status ||
-            (language && !playable.length
-              ? 'There isn’t enough time left for a story in this category.'
+            (language && matching.length > 0 && !playable.length
+              ? 'No stories here fit the time left. Choose a longer break or try another category.'
               : 'Narration and transcripts are available offline.')}
         </p>
         {timed && (
@@ -275,6 +302,44 @@ export default function BreakStories({ remainingMs }: { remainingMs?: number }) 
           </span>
         )}
       </div>
+      {!timed && !playing && (
+        <section className="story-shelf">
+          <h2>{query ? 'Search results' : 'Explore the collection'}</h2>
+          <div>
+            {(category === 'any' && !query
+              ? [
+                  matching[0],
+                  matching[15],
+                  matching[20],
+                  matching[25],
+                  matching[30],
+                  matching[55],
+                ].filter(Boolean)
+              : matching.slice(0, 6)
+            ).map((story) => (
+              <button type="button" key={story.id} onClick={() => void play(story)}>
+                <span>
+                  <Play size={17} />
+                </span>
+                <div>
+                  <strong>{story.title}</strong>
+                  <small>
+                    {
+                      storyCategories[
+                        story.category === 'krishnaEpic'
+                          ? 'epic'
+                          : (story.category as StoryCategory)
+                      ]
+                    }{' '}
+                    · {formatCountdown(story.seconds * 1000)}
+                  </small>
+                </div>
+              </button>
+            ))}
+          </div>
+          {matching.length === 0 && <p>Try another title or clear your search.</p>}
+        </section>
+      )}
       {selected && (
         <details className="break-story-transcript" key={selected.id}>
           <summary>Read the transcript</summary>

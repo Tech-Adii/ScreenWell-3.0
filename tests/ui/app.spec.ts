@@ -6,7 +6,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const executablePath = require('electron') as string;
 let app: ElectronApplication;
-test('onboarding, persistent profile, camera-free features, exports, demo, offline and deletion', async () => {
+test('onboarding, persistent profile, camera-free features, exports, privacy, offline and deletion', async () => {
   const data = await mkdtemp(path.join(tmpdir(), 'screenwell-ui-'));
   app = await electron.launch({
     executablePath,
@@ -125,35 +125,12 @@ test('onboarding, persistent profile, camera-free features, exports, demo, offli
     await reopened.getByRole('button', { name: 'Mark Bring the screen to you as checked' }).click();
     await expect(reopened.getByText('1 of 5 checked in this visit')).toBeVisible();
     await reopened.getByRole('button', { name: 'Features', exact: true }).click();
-    await expect(reopened.locator('.feature-catalog .card')).toHaveCount(15);
+    await expect(reopened.locator('.feature-catalog .card')).toHaveCount(17);
     await reopened.getByRole('button', { name: 'Open Privacy & purpose', exact: true }).click();
     await expect(reopened.getByText(/About 360 entries/)).toBeVisible();
     await expect(reopened.getByText(/Adithya R Kulkarni/)).toBeVisible();
     await expect(reopened.getByText('0 frames saved')).toBeVisible();
-    const personalEvents = await reopened.evaluate(() =>
-      window.screenwell.snapshot().then((s) => s.events.length),
-    );
-    await reopened.getByRole('button', { name: 'Mentor demo', exact: true }).click();
-    await reopened.getByRole('button', { name: 'Enter labelled demo mode' }).click();
-    await expect(
-      reopened.getByText('DEMO MODE · sample activity · your real data is untouched'),
-    ).toBeVisible();
-    await reopened.getByRole('button', { name: 'Preview a break reminder' }).click();
-    await expect(reopened.getByRole('region', { name: 'Take a breather' })).toBeVisible();
-    await reopened.getByRole('button', { name: 'Snooze', exact: true }).click();
-    expect(
-      await reopened.evaluate(() =>
-        window.screenwell
-          .snapshot()
-          .then((s) => Math.round((s.engine.nextDue.break - Date.now()) / 60000)),
-      ),
-    ).toBe(5);
-    await reopened.getByRole('button', { name: 'Preview a break reminder' }).click();
-    await reopened.getByRole('button', { name: 'Skip this one' }).click();
-    await reopened.getByRole('button', { name: 'Leave demo mode', exact: true }).first().click();
-    expect(
-      await reopened.evaluate(() => window.screenwell.snapshot().then((s) => s.events.length)),
-    ).toBe(personalEvents);
+    await expect(reopened.getByRole('button', { name: /mentor demo/i })).toHaveCount(0);
     const blocked = await app.evaluate(async ({ session }) => {
       try {
         await session.defaultSession.fetch('https://example.com/screenwell-offline-probe');

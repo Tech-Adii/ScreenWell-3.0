@@ -7,6 +7,8 @@ export function blinkMessage(r: Reminder): string {
     : 'Fewer blinks detected than your setting. Look away and blink gently.';
 }
 export function reminderSpeech(r: Reminder): string {
+  if (r.reason === 'study-rest')
+    return 'Time to pause your studies. Choose how to spend your break.';
   if (r.reason === 'low-blink') return blinkMessage(r);
   if (r.reason === 'distance')
     return 'Please move back from the screen toward your calibrated position. Relax your shoulders.';

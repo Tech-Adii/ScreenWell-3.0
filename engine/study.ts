@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { StudySession, StudyConfig, StudyAction } from '../shared/types';
-import { storyBreakSeconds } from '../shared/break-stories';
+
 import {
   hasStudy,
   studyPlan,
@@ -12,8 +12,8 @@ import {
 export const studyPlanConfigSchema = z
   .object({
     studyMinutes: z.number().int().min(20).max(480),
-    blockMinutes: z.number().int().min(10).max(30),
-    restSeconds: z.number().int().min(20).max(storyBreakSeconds),
+    blockMinutes: z.number().int().min(10).max(90),
+    restSeconds: z.number().int().min(20).max(28800),
     water: z.boolean(),
     exerciseEveryMinutes: z.union([z.literal(0), z.literal(30), z.literal(60), z.literal(90)]),
     exerciseSeconds: z.number().int().min(60).max(300),

@@ -7,11 +7,12 @@ import {
   X,
   Clock3,
   Headphones,
+  Music,
   Footprints,
   ScanFace,
 } from 'lucide-react';
 import { Snapshot, ReminderAction } from '../shared/types';
-import { defaults, labels } from '../shared/defaults';
+import { defaults, labels, dayKey } from '../shared/defaults';
 import { useAppearance } from './useAppearance';
 import ExerciseArt from './ExerciseArt';
 import { formatCountdown } from '../shared/wellness';
@@ -20,6 +21,7 @@ import { studySettings } from '../shared/study';
 import ReminderGuide from './ReminderGuide';
 import { blinkTitle, reminderSpeech, blinkMessage } from '../shared/voice';
 import AwayRestReview from './AwayRestReview';
+import { BreakDuration } from './BreakDuration';
 import { currentStudyRest } from '../shared/break-stories';
 function SessionReminderArt({ kind }: { kind: string }) {
   return (
@@ -61,8 +63,14 @@ export function ReminderCard({
   const [snooze, setSnooze] = useState<5 | 10 | 15>(5);
   const [voiceStatus, setVoiceStatus] = useState('');
   const r = data.engine.pending;
+  const [length, setLength] = useState<number>();
+  const seconds = length ?? data.study?.config.restSeconds ?? 30;
+  const glasses = data.events
+    .filter((e) => e.day === dayKey() && e.type === 'water')
+    .reduce((n, e) => n + e.value, 0);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
+    setLength(undefined);
     if (r?.source !== 'session') return;
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -70,7 +78,7 @@ export function ReminderCard({
   }, [r?.id]);
   if (!r) return null;
   const action = (choice: ReminderAction) =>
-    void window.screenwell.reminder(choice, r.id).then(onUpdate);
+    void window.screenwell.reminder(choice, r.id, seconds).then(onUpdate);
   const pickBreak = r.reason === 'study-rest' && currentStudyRest(data.study, now);
   const session = r.source === 'session',
     kind =
@@ -89,7 +97,7 @@ export function ReminderCard({
         water: 'A little water, a little care.',
         exercise: 'It’s time for a little exercise.',
         finished: 'Your study session is complete.',
-        rest: 'Time for an eye break.',
+        rest: 'Time to pause your studies.',
       }[kind]
     : r.reason === 'low-blink'
       ? blinkTitle
@@ -98,10 +106,27 @@ export function ReminderCard({
         : r.type === 'eyes'
           ? 'Time for an eye break.'
           : labels[r.type];
+  const unit = data.settings.waterUnit ?? 'mL';
+  const size = (data.settings.glassMl ?? 250) / (unit === 'L' ? 1000 : 1);
+  const sessionDrinks = data.events
+    .filter((e) => e.type === 'water' && data.study && e.at >= data.study.startedAt)
+    .reduce((v, e) => v + e.value, 0);
   const copy = session
     ? {
         water:
-          'Take a comfortable sip of water. Your rest timer has finished, and your plan is ready for the next step.',
+          'Today · ' +
+          glasses +
+          ' of ' +
+          data.settings.waterGoal +
+          ' glasses (' +
+          Number((glasses * size).toFixed(3)) +
+          ' ' +
+          unit +
+          '). ' +
+          (data.settings.sessionGlasses
+            ? 'Session · ' + sessionDrinks + ' of ' + data.settings.sessionGlasses + ' glasses. '
+            : '') +
+          'Log a glass when you finish it.',
         exercise: `You’ve completed another ${data.study?.config.exerciseEveryMinutes ?? 60} minutes of study. Step away for a short walk or follow this gentle movement break.`,
         finished:
           'Your planned study time is up. Step away from the screen and take a little time for yourself.',
@@ -182,20 +207,29 @@ export function ReminderCard({
             </>
           )}
         </div>
-        <small className="voice-caption">
-          {voiceStatus ||
-            'Voice uses an installed offline English system voice. Written steps are always available.'}
-        </small>
-        {pickBreak && (
+        {(!pickBreak || voiceStatus) && (
+          <small className="voice-caption">
+            {voiceStatus ||
+              'Voice uses an installed offline English system voice. Written steps are always available.'}
+          </small>
+        )}
+        {pickBreak && <BreakDuration key={r.id} seconds={seconds} onChange={setLength} />}
+        {pickBreak && seconds >= 20 && seconds <= 28800 && (
           <div className="break-choice-grid" role="group" aria-label="Choose a break activity">
             <button className="secondary" onClick={() => action('step-away')}>
-              <Footprints size={16} aria-hidden="true" /> Step away
+              <Footprints size={16} aria-hidden="true" /> Take a walk
             </button>
             <button className="secondary" onClick={() => action('rest-eyes')}>
               <Eye size={16} aria-hidden="true" /> Rest my eyes
             </button>
-            <button className="secondary" onClick={() => action('stretch-break')}>
-              <Activity size={16} aria-hidden="true" /> Stretch · 2 min
+            {!!data.study?.config.exerciseEveryMinutes && (
+              <button className="secondary" onClick={() => action('stretch-break')}>
+                <Activity size={16} aria-hidden="true" /> Exercise
+              </button>
+            )}
+            <button className="secondary" onClick={() => action('music')}>
+              {' '}
+              <Music size={16} /> Play music
             </button>
             <button className="primary" onClick={() => action('story')}>
               <Headphones size={16} aria-hidden="true" /> Listen to a story
@@ -203,7 +237,10 @@ export function ReminderCard({
           </div>
         )}
         {pickBreak && (
-          <p className="session-reminder-caption">A story gives you up to 3 minutes from now.</p>
+          <p className="session-reminder-caption">
+            Choose 3+ minutes for longer stories. Your break restarts when you choose. The chime
+            follows your sound settings.
+          </p>
         )}
         {!pickBreak && (r.type === 'eyes' || r.type === 'stretch') && (
           <ReminderGuide key={r.id} eyes={r.type === 'eyes'} voice={data.settings.voice} />
@@ -221,7 +258,7 @@ export function ReminderCard({
           <div className="session-reminder-clock">
             <Clock3 size={15} />
             {formatCountdown((data.study.deadline ?? now) - now)}
-            <span>{kind === 'rest' ? 'look-away rest' : 'gentle movement'}</span>
+            <span>{kind === 'rest' ? 'break' : 'gentle movement'}</span>
           </div>
         )}
         {session && !pickBreak && (
@@ -234,21 +271,23 @@ export function ReminderCard({
       </div>
       <div className="reminder-footer">
         <div className="reminder-actions">
-          <button className={pickBreak ? 'secondary' : 'primary'} onClick={() => action('now')}>
-            {r.type === 'eyes'
-              ? 'Start eye exercises'
-              : r.type === 'stretch'
-                ? 'Do it now'
-                : r.type === 'water'
-                  ? 'I drank water'
-                  : session
-                    ? kind === 'exercise'
-                      ? 'Open exercise guide'
-                      : kind === 'finished'
-                        ? 'Review my session'
-                        : 'Open my rest timer'
-                    : 'Do it now'}
-          </button>
+          {!pickBreak && (
+            <button className="primary" onClick={() => action('now')}>
+              {r.type === 'eyes'
+                ? 'Start eye exercises'
+                : r.type === 'stretch'
+                  ? 'Do it now'
+                  : r.type === 'water'
+                    ? 'Log a glass · ' + size + ' ' + unit
+                    : session
+                      ? kind === 'exercise'
+                        ? 'Open exercise guide'
+                        : kind === 'finished'
+                          ? 'Review my session'
+                          : 'Open my rest timer'
+                      : 'Do it now'}
+            </button>
+          )}
           <button className="secondary" onClick={() => action(`snooze${snooze}`)}>
             <Clock3 size={15} />
             Snooze
@@ -293,7 +332,6 @@ export function NotificationApp() {
   useAppearance(data?.settings ?? defaults, true);
   return (
     <div className="notification-surface">
-      {data?.demo && <div className="notification-demo">DEMO · sample reminder</div>}
       {data && <ReminderCard data={data} onUpdate={setData} />}
     </div>
   );

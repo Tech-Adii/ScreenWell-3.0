@@ -66,19 +66,19 @@ describe('private daily priorities', () => {
     expect(store.settings()).toEqual(defaults);
     store.close();
   });
-  it('keeps demo priorities separate and deletes planner state with all local data', () => {
+  it('keeps other priorities separate and deletes planner state with all local data', () => {
     const real = new Store(':memory:'),
-      demo = new Store(':memory:');
+      other = new Store(':memory:');
     real.updatePlan({ type: 'add', title: 'My private priority' });
     real.updatePlan({ type: 'goal', minutes: 180 });
-    expect(demo.plan().tasks).toHaveLength(0);
-    demo.updatePlan({ type: 'add', title: 'A demo task' });
+    expect(other.plan().tasks).toHaveLength(0);
+    other.updatePlan({ type: 'add', title: 'A other task' });
     expect(real.plan().tasks[0].title).toBe('My private priority');
     real.clear();
     expect(real.plan().tasks).toHaveLength(0);
     expect(real.plan().focusGoal).toBe(90);
     real.close();
-    demo.close();
+    other.close();
   });
 });
 describe('honest dashboard timing', () => {
@@ -96,7 +96,7 @@ describe('honest dashboard timing', () => {
       settings,
       engine: createEngine(settings, now),
       events: [],
-      demo: false,
+
       privacy: {
         blockedRequests: 0,
         cameraOn: false,

@@ -3,6 +3,10 @@ import { build as vite } from 'vite';
 import { existsSync } from 'node:fs';
 if (!existsSync('assets/public/icon.png')) throw new Error('Run npm run assets first.');
 await vite();
+const { readdir, unlink } = await import('node:fs/promises');
+for (const file of await readdir('dist/renderer/stories/en')) {
+  if (/^aesop-[0-9]+[.]ogg$/.test(file)) await unlink('dist/renderer/stories/en/' + file);
+}
 await build({
   entryPoints: ['main/index.ts'],
   outfile: 'dist/main/index.cjs',

@@ -44,7 +44,7 @@ The privacy screen reports blocked request attempts. It does not invent a networ
 
 **Profile → Delete all my data** asks once, then deletes your profile and optional photo, desk checklist, prior daily plans, events, calibration, and local feedback. It clears SQLite WAL contents, vacuums the database, disables start-with-Windows, stops the camera and returns to onboarding. It cannot erase copies in exports, backups or operating-system storage snapshots.
 
-**Settings → Start mentor demo** opens an in-memory sample profile with camera access off. Demo mode retains your appearance and sound preferences for the presentation. Personal data deletion is disabled during the demo. Leaving discards sample activity and restores your personal profile. Sample reports you export remain on disk.
+**Music → Open songs folder** opens ScreenWell Songs under your Music folder. ScreenWell lists supported audio files there and plays the tracks you choose locally. Your songs stay in that folder when you delete your profile. The offline story library and its narration are bundled with the app.
 
 Feedback is never sent to anyone. You can view local feedback in SQLite if you choose; no service receives it. No special-category inferences are made from optional demographic answers.
 

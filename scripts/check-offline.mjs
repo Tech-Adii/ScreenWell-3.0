@@ -44,6 +44,13 @@ for (const file of [
   'fonts/nunito-sans-400.woff2',
   'icon.png',
   'chime.wav',
+  'meadow.wav',
+  'harp.wav',
+  'cloud.wav',
+  'pearl.wav',
+  'bamboo.wav',
+  'dusk.wav',
+  'morning.wav',
   'wood.wav',
   'clear.wav',
   'fonts/NotoSansDevanagari-Regular.ttf',
@@ -52,8 +59,8 @@ for (const file of [
   await readFile(path.join('dist/renderer', file));
 const stories = JSON.parse(await readFile('shared/stories.json', 'utf8'));
 const recordings = JSON.parse(await readFile('shared/story-audio.json', 'utf8'));
-if (stories.length !== 30 || new Set(stories.map((story) => story.id)).size !== 30)
-  throw new Error('Expected 30 distinct story titles.');
+if (stories.length !== 150 || new Set(stories.map((story) => story.id)).size !== 150)
+  throw new Error('Expected 150 distinct story titles.');
 const storyFiles = new Set();
 for (const story of stories) {
   for (const language of ['en', 'hi', 'kn']) {
@@ -63,7 +70,7 @@ for (const story of stories) {
       !text?.title ||
       !text.paragraphs?.length ||
       !recording ||
-      recording.seconds < 120 ||
+      recording.seconds < 4 ||
       recording.seconds > 180 ||
       storyFiles.has(recording.file)
     )

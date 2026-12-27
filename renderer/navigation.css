@@ -1,0 +1,385 @@
+.app-layout .sidebar {
+  padding-block: 14px;
+  overflow-y: auto;
+}
+.sidebar .brand {
+  flex-shrink: 0;
+}
+.sidebar .sidebar-bottom {
+  flex-shrink: 0;
+}
+.sidebar .nav-item {
+  padding-block: 6px;
+}
+.sidebar .nav-group + .nav-group {
+  margin-top: 10px;
+}
+[data-theme='dark'] .features-link:not(.active) {
+  color: white;
+}
+.compact-sidebar .sidebar {
+  width: 76px;
+  padding-inline: 10px;
+  align-items: stretch;
+}
+.compact-sidebar .workspace {
+  margin-left: 76px;
+  width: calc(100% - 76px);
+}
+.compact-sidebar .brand,
+.compact-sidebar .nav-item,
+.compact-sidebar .profile-button {
+  justify-content: center;
+  font-size: 0;
+  padding-inline: 0;
+  gap: 0;
+  margin-inline: 0;
+}
+.compact-sidebar .profile-button > span:nth-child(2),
+.compact-sidebar .profile-button > svg,
+.compact-sidebar .nav-label {
+  display: none;
+}
+.app-layout .topbar .breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.breadcrumb button {
+  color: var(--text);
+  padding: 6px;
+  border-radius: 9px;
+  background: transparent;
+  border: 0;
+  display: grid;
+  place-items: center;
+}
+.breadcrumb button:hover {
+  background: var(--accent-soft);
+}
+.water-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 8px 0;
+}
+.water-options label {
+  font-size: 0.84rem;
+}
+.water-options select,
+.music-library select {
+  width: 100%;
+}
+.music-library {
+  max-width: 720px;
+  display: grid;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.music-library > * {
+  min-width: 0;
+  margin: 0;
+}
+.music-library audio {
+  width: 100%;
+}
+.break-duration {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 10px auto;
+}
+.break-duration select {
+  width: auto;
+}
+.break-choice-grid button:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.reminder-body:has(.break-duration) .session-reminder-art {
+  height: 50px;
+  margin: 0 auto;
+  transform: scale(0.55);
+}
+.reminder-body:has(.break-duration) .eyebrow {
+  display: none;
+}
+.reminder-body:has(.break-duration) {
+  padding-block: 16px;
+}
+@media (max-height: 860px) {
+  .app-layout .sidebar .nav-item {
+    padding-block: 4px;
+  }
+  .sidebar .brand {
+    margin-bottom: 8px;
+  }
+  .sidebar-bottom {
+    padding-top: 4px;
+  }
+}
+
+@media (min-width: 1021px) and (max-height: 900px) {
+  .workspace #main:has(.session-planner) {
+    padding-block: 14px;
+  }
+  #main .session-planner .card {
+    padding: 10px 14px;
+  }
+  #main .session-planner .session-choice-card .toggle-row {
+    padding-block: 5px;
+  }
+  #main .session-planner .session-preference-row {
+    margin-block: 6px;
+  }
+  #main .session-planner .session-section-title {
+    margin-bottom: 4px;
+  }
+  #main .session-planner .session-time-card .session-rhythm-preview {
+    display: none;
+  }
+  #main .session-planner .planner-heading {
+    margin-block: 6px;
+  }
+  #main .session-planner .session-time-card .study-hour-options {
+    margin: 6px 0 0;
+  }
+  #main .session-planner select {
+    padding-block: 6px;
+    min-height: 34px;
+  }
+  #main .session-planner .water-options {
+    margin: 4px 0;
+  }
+  #main .session-planner .session-review.planner-ready {
+    position: sticky;
+    bottom: 6px;
+    margin-top: 8px;
+  }
+}
+
+#main .session-planner.spacious .card {
+  padding: 22px 24px;
+  border-radius: 21px;
+}
+#main .spacious .study-profiles-heading p,
+#main .spacious .study-profile-copy small {
+  display: block;
+}
+#main .spacious .study-profiles-heading {
+  margin-bottom: 16px;
+}
+#main .spacious .study-profiles-heading button {
+  padding: 11px 17px;
+}
+#main .spacious .study-profile-options button {
+  padding: 16px 14px;
+  min-height: 78px;
+}
+#main .spacious .study-profile-copy strong {
+  font-size: 1rem;
+}
+#main .spacious .study-profile-copy small {
+  font-size: 0.8rem;
+}
+#main .spacious .study-profiles-footer {
+  margin-top: 14px;
+}
+#main .spacious .planner-heading {
+  margin: 24px 0 16px;
+  font-size: 1.32rem;
+}
+#main .spacious .session-setup-grid,
+#main .spacious .session-setup-controls {
+  gap: 20px;
+}
+#main .spacious .study-hour-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+#main .spacious .study-hour-options button {
+  padding: 14px;
+  min-height: 58px;
+}
+#main .spacious .study-hour-options button span {
+  font-size: 0.93rem;
+}
+#main .spacious .session-section-title h2 {
+  font-size: 1.2rem;
+}
+#main .spacious .session-choice-card .toggle-row {
+  padding: 17px 0;
+}
+#main .spacious .session-choice-card .toggle-row strong {
+  font-size: 0.98rem;
+}
+#main .spacious .session-choice-card .toggle-row small {
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+#main .spacious .session-preference-row {
+  margin: 18px 0;
+  gap: 16px;
+}
+#main .spacious .session-preference-row label {
+  font-size: 0.9rem;
+}
+#main .spacious select {
+  min-height: 44px;
+}
+#main .session-planner.spacious .session-review.planner-ready {
+  position: static;
+  margin-top: 20px;
+}
+.duration-picker,
+.water-summary {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  margin-block: 16px;
+  background: var(--accent-soft);
+  border-radius: 16px;
+  flex-wrap: wrap;
+}
+.duration-picker label {
+  flex: 1;
+  min-width: 92px;
+}
+.duration-picker select {
+  width: 100%;
+}
+.water-summary small {
+  flex-basis: 100%;
+}
+.card.music-library {
+  max-width: 880px;
+  margin: 12px auto;
+  gap: 22px;
+  padding: clamp(18px, 3vw, 36px);
+}
+.music-library > div:not(.record-cover) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.record-cover {
+  background:
+    radial-gradient(ellipse at 5% 0%, #327871, transparent 63%),
+    linear-gradient(125deg, #192536, #442962);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 4vw, 48px);
+  padding: 32px;
+  border-radius: 22px;
+}
+.record-cover > div:last-child {
+  min-width: 0;
+  flex: 1;
+}
+.record-cover h1,
+.record-cover p {
+  color: #fff;
+  margin: 10px 0;
+}
+.record-cover .eyebrow {
+  color: #a8f1de;
+  letter-spacing: 0.14em;
+}
+.disc {
+  width: clamp(110px, 15vw, 184px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle, #79d7c0 0 24%, transparent 25%),
+    repeating-radial-gradient(circle, #ffffff10 0px, transparent 2px, transparent 4px),
+    conic-gradient(#101427, #454866, #0c1023, #343952, #101427);
+  box-shadow: 0 12px 32px #0006;
+  color: #1a3040;
+}
+@keyframes spin-record {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .disc.spinning {
+    animation: spin-record 9s linear infinite;
+  }
+}
+
+.story-shelf {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 16px;
+}
+.story-shelf h2 {
+  font-size: 1.05rem;
+  margin: 0 0 14px;
+}
+.story-shelf > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.story-shelf button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--surface);
+  color: var(--text);
+}
+.story-shelf button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.story-shelf button > span {
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  padding: 12px;
+  display: flex;
+}
+.story-shelf button:nth-child(even) > span {
+  background: var(--secondary-soft);
+  color: var(--secondary-ink);
+}
+.story-shelf small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.break-story-controls input[type='search'] {
+  min-width: 0;
+  width: 100%;
+}
+
+.break-entry {
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.break-entry input,
+.break-entry select {
+  padding-inline: 8px;
+  min-height: 44px;
+}
+.reminder-body .break-entry {
+  width: min(100%, 270px);
+  margin: 8px auto;
+}
+.break-entry small {
+  display: block;
+  margin-top: 4px;
+  color: var(--warning-ink);
+}

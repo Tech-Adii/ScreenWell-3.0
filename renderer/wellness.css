@@ -1690,33 +1690,6 @@ details li span {
   flex-shrink: 0;
   margin: 2px 0 0;
 }
-.demo-card {
-  padding: 35px;
-}
-.demo-card > svg {
-  color: #a9b88b;
-  margin-bottom: 20px;
-}
-.demo-card > h2 {
-  font-size: 1.6rem;
-}
-.demo-card > p {
-  font-size: 0.85rem;
-  color: var(--muted);
-  max-width: 700px;
-}
-.demo-card ol {
-  font-size: 0.8rem;
-  color: var(--muted);
-  line-height: 2;
-  margin-top: 30px;
-  padding-left: 18px;
-}
-.demo-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 20px;
-}
 .feedback-card {
   display: flex;
   gap: 22px;
@@ -1731,39 +1704,8 @@ details li span {
 .feedback-card .secondary {
   margin-top: 15px;
 }
-.demo-banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  background: #f3ead7;
-  padding: 11px 22px;
-  color: #8b744c;
-  font-size: 0.72rem;
-  border-bottom: 1px solid #e7dbbd;
-}
-.demo-banner button {
-  background: transparent;
-  color: inherit;
-  text-decoration: underline;
-  white-space: nowrap;
-}
-.notification-demo {
-  background: #f3ead7;
-  padding: 6px;
-  font-size: 0.65rem;
-  text-align: center;
-  color: #8b744c;
-}
-.notification-surface:has(.notification-demo) {
-  flex-direction: column;
-}
 .focus-banner ~ main {
   padding-top: 25px;
-}
-[data-theme='dark'] .demo-banner {
-  background: #463d29;
-  color: #dbca9b;
 }
 [data-theme='dark'] .exercise-card-art {
   filter: brightness(0.8);

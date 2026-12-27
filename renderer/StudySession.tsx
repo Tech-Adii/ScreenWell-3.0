@@ -1,3 +1,5 @@
+import { BlinkPreferences } from './BlinkPreferences';
+import { BreakDuration } from './BreakDuration';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Play,
@@ -301,7 +303,11 @@ export default function StudySessionPage({
   startWithTutorial?: boolean;
   openPlanner?: boolean;
 }) {
-  const [config, setConfig] = useState<StudyConfig>({ ...defaultStudyConfig }),
+  const [preferences, setPreferences] = useState(data.settings);
+  const [config, setConfig] = useState<StudyConfig>({
+      ...defaultStudyConfig,
+      water: data.settings.studyWater ?? defaultStudyConfig.water,
+    }),
     [selectedPreset, setSelectedPreset] = useState<string | null>('balanced-study'),
     [custom, setCustom] = useState(false),
     [review, setReview] = useState(false),
@@ -315,8 +321,7 @@ export default function StudySessionPage({
   const tip = (step: number) =>
     tourStep === step ? <TutorialTip step={step} active={active} move={setTourStep} /> : null;
   const total = steps.reduce((sum, step) => sum + step.seconds, 0),
-    rests = steps.filter((step) => step.kind === 'rest').length,
-    exerciseCount = steps.filter((step) => step.kind === 'exercise').length;
+    rests = steps.filter((step) => step.kind === 'rest').length;
   const update = <K extends keyof StudyConfig>(key: K, value: StudyConfig[K]) => {
     if (key !== 'cameraConsent') setSelectedPreset(null);
     setConfig((previous) => {
@@ -333,9 +338,11 @@ export default function StudySessionPage({
       return next;
     });
   };
+  const [planVersion, setPlanVersion] = useState(0);
   const loadPreset = (preset: StudyPreset) => {
+    setPlanVersion((v) => v + 1);
     setSelectedPreset(preset.id);
-    setConfig({ ...preset.config, cameraConsent: false });
+    setConfig({ ...preset.config, water: config.water, cameraConsent: false });
     setCustom(![60, 120, 180].includes(preset.config.studyMinutes));
     setReview(false);
     setError('');
@@ -360,7 +367,12 @@ export default function StudySessionPage({
     setBusy(true);
     setError('');
     try {
-      await window.screenwell.startStudy(config);
+      await window.screenwell.settings({
+        ...data.settings,
+        lowBlinkRate: preferences.lowBlinkRate,
+        lowBlinkEnabled: preferences.lowBlinkEnabled,
+      });
+      await window.screenwell.startStudy({ ...config, water: data.settings.studyWater ?? true });
       setTourStep(null);
       setPlanning(false);
       setReview(false);
@@ -387,7 +399,7 @@ export default function StudySessionPage({
             <h1>Your study session, {data.settings.name}.</h1>
             <p>
               {session.config.studyMinutes} minutes of study · {session.config.blockMinutes}-minute
-              blocks · {duration(session.config.restSeconds)} eye rests
+              blocks · {duration(session.config.restSeconds)} breaks
             </p>
           </div>
           <span className="session-mode-tag">
@@ -428,9 +440,9 @@ export default function StudySessionPage({
                 : paused
                   ? session.pauseReason
                   : step.kind === 'study'
-                    ? 'Your plan will remind you to rest, drink water and move. Keep a comfortable pace.'
+                    ? 'Choose how to spend each break when the reminder appears.'
                     : step.kind === 'rest'
-                      ? `Take ${duration(step.seconds)} to look away from the screen.`
+                      ? `Enjoy your ${duration(step.seconds)} break.`
                       : 'Follow the illustrated movements below. Posture alerts rest while you exercise.'}
             </p>
             {tip(1)}
@@ -549,7 +561,7 @@ export default function StudySessionPage({
               {step.kind === 'study'
                 ? 'of focused study'
                 : step.kind === 'rest'
-                  ? 'look away from the screen'
+                  ? 'break remaining'
                   : 'gentle movement'}
             </small>
           </div>
@@ -613,18 +625,14 @@ export default function StudySessionPage({
                   <Droplets size={18} />
                   Water reminders
                 </span>
-                <strong>{session.config.water ? 'After eye rests' : 'Off'}</strong>
+                <strong>{session.config.water ? 'After breaks' : 'Off'}</strong>
               </div>
               <div>
                 <span>
                   <Activity size={18} />
-                  Exercise reminder
+                  Exercise option
                 </span>
-                <strong>
-                  {session.config.exerciseEveryMinutes
-                    ? `Every ${session.config.exerciseEveryMinutes} study min`
-                    : 'Off'}
-                </strong>
+                <strong>{session.config.exerciseEveryMinutes ? 'Offered at breaks' : 'Off'}</strong>
               </div>
               {!!session.awaySeconds && (
                 <div>
@@ -655,11 +663,7 @@ export default function StudySessionPage({
                   </span>
                   <strong>
                     {i === 0 ? 'Now · ' : ''}
-                    {item.kind === 'study'
-                      ? 'Study'
-                      : item.kind === 'rest'
-                        ? 'Look away'
-                        : 'Exercise'}
+                    {item.kind === 'study' ? 'Study' : item.kind === 'rest' ? 'Break' : 'Exercise'}
                   </strong>
                   <small>{duration(item.seconds)}</small>
                 </div>
@@ -729,6 +733,7 @@ export default function StudySessionPage({
               setConfig({
                 ...defaultStudyConfig,
                 studyMinutes: session.config.studyMinutes,
+                water: data.settings.studyWater ?? session.config.water,
                 exerciseEveryMinutes: session.config.exerciseEveryMinutes,
               });
             }}
@@ -742,7 +747,11 @@ export default function StudySessionPage({
               setPlanning(true);
               setSelectedPreset(null);
               setCustom(![60, 120, 180].includes(session.config.studyMinutes));
-              setConfig({ ...session.config, cameraConsent: false });
+              setConfig({
+                ...session.config,
+                water: data.settings.studyWater ?? true,
+                cameraConsent: false,
+              });
             }}
           >
             Repeat this plan
@@ -751,12 +760,14 @@ export default function StudySessionPage({
       </div>
     );
   const invalid =
+      config.restSeconds < 20 ||
+      config.restSeconds > 28800 ||
       config.studyMinutes < 20 ||
       config.studyMinutes > 480 ||
       !Number.isInteger(config.studyMinutes),
     needsCamera = studyHasCamera(config);
   return (
-    <div className="study-page session-planner">
+    <div className="study-page session-planner spacious">
       <div className="study-heading">
         <div>
           <h1>Let’s plan your study, {data.settings.name}.</h1>
@@ -780,8 +791,8 @@ export default function StudySessionPage({
           <section className="card session-time-card">
             <div className="session-section-title">
               <div>
-                <h2>How long are you planning to study?</h2>
-                <p>Study time excludes rests and exercise breaks.</p>
+                <h2>Study duration</h2>
+                <p>Study time excludes breaks.</p>
               </div>
             </div>
             {tip(0)}
@@ -801,22 +812,52 @@ export default function StudySessionPage({
               ))}
               <button aria-pressed={custom} onClick={() => setCustom(true)}>
                 <Clock3 size={23} />
-                <span>Your timing</span>
+                <span>Custom</span>
               </button>
             </div>
             {custom && (
-              <label className="session-custom-hours">
-                Study hours
-                <input
-                  aria-label="Custom study hours"
-                  type="number"
-                  min={0.5}
-                  max={8}
-                  step={0.5}
-                  value={config.studyMinutes / 60}
-                  onChange={(e) => update('studyMinutes', Math.round(Number(e.target.value) * 60))}
-                />
-              </label>
+              <div className="duration-picker">
+                <label>
+                  Hours
+                  <select
+                    aria-label="Custom study hours"
+                    value={Math.floor(config.studyMinutes / 60)}
+                    onChange={(e) =>
+                      update(
+                        'studyMinutes',
+                        Math.min(480, +e.target.value * 60 + (config.studyMinutes % 60)),
+                      )
+                    }
+                  >
+                    {Array.from({ length: 9 }, (_, n) => (
+                      <option key={n} value={n}>
+                        {n} h
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Minutes
+                  <select
+                    aria-label="Custom study minutes"
+                    disabled={config.studyMinutes === 480}
+                    value={config.studyMinutes % 60}
+                    onChange={(e) =>
+                      update(
+                        'studyMinutes',
+                        Math.floor(config.studyMinutes / 60) * 60 + Number(e.target.value),
+                      )
+                    }
+                  >
+                    {Array.from({ length: 60 }, (_, n) => (
+                      <option key={n} value={n}>
+                        {n} min
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <strong>{config.studyMinutes} min total</strong>
+              </div>
             )}
             {tip(1)}
             <div className="session-rhythm-preview">
@@ -827,12 +868,12 @@ export default function StudySessionPage({
               <ArrowRight size={14} />
               <span>
                 <Eye size={15} />
-                {duration(config.restSeconds)} look away
+                {duration(config.restSeconds)} break
               </span>
             </div>
           </section>
           <section className="card session-choice-card">
-            <h2>Break reminders</h2>
+            <h2>Break schedule</h2>
             <div className="session-preference-row">
               <label>
                 Study block length
@@ -841,52 +882,25 @@ export default function StudySessionPage({
                   value={config.blockMinutes}
                   onChange={(e) => update('blockMinutes', Number(e.target.value))}
                 >
-                  {[...new Set([10, 15, 20, 25, 30, config.blockMinutes])]
-                    .sort((a, b) => a - b)
-                    .map((value) => (
-                      <option key={value} value={value}>
-                        {value} minutes
-                      </option>
-                    ))}
+                  {Array.from({ length: 81 }, (_, i) => 10 + i).map((value) => (
+                    <option key={value} value={value}>
+                      {value} minutes
+                    </option>
+                  ))}
                 </select>
               </label>
-              <label>
-                Eye-rest duration
-                <select
-                  aria-label="Session eye-rest duration"
-                  value={config.restSeconds}
-                  onChange={(e) => update('restSeconds', Number(e.target.value))}
-                >
-                  {[...new Set([20, 30, 60, storyBreakSeconds, config.restSeconds])]
-                    .sort((a, b) => a - b)
-                    .map((value) => (
-                      <option key={value} value={value}>
-                        {value === storyBreakSeconds
-                          ? '3 minutes · includes stories'
-                          : duration(value)}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label>
-                Exercise reminder
-                <select
-                  aria-label="Session exercise frequency"
-                  value={config.exerciseEveryMinutes}
-                  onChange={(e) => update('exerciseEveryMinutes', Number(e.target.value))}
-                >
-                  <option value={60}>Every hour</option>
-                  <option value={30}>Every 30 min</option>
-                  <option value={90}>Every 90 min</option>
-                  <option value={0}>Off</option>
-                </select>
-              </label>
+              <BreakDuration
+                key={planVersion}
+                label="Session break duration"
+                seconds={config.restSeconds}
+                onChange={(value) => update('restSeconds', value)}
+              />
             </div>
             <Toggle
-              label="Remind me to drink water"
-              description="A gentle animated reminder after each look-away rest."
-              checked={config.water}
-              onChange={(value) => update('water', value)}
+              label="Offer exercise at breaks"
+              description="Include guided stretches in the break menu."
+              checked={!!config.exerciseEveryMinutes}
+              onChange={(value) => update('exerciseEveryMinutes', value ? 60 : 0)}
             />
           </section>
         </div>
@@ -895,7 +909,7 @@ export default function StudySessionPage({
           <section className="card session-choice-card">
             <div className="session-section-title">
               <div>
-                <h2>Which camera checks would help?</h2>
+                <h2>Camera checks</h2>
                 <p>Choose any checks for this session. The camera stays off until you allow it.</p>
               </div>
             </div>
@@ -911,6 +925,7 @@ export default function StudySessionPage({
               checked={config.blinks}
               onChange={(value) => update('blinks', value)}
             />
+            {config.blinks && <BlinkPreferences draft={preferences} onChange={setPreferences} />}
             <Toggle
               label="Check my posture"
               description="Compare head angle, neck position and shoulders with your comfortable posture."
@@ -989,7 +1004,7 @@ export default function StudySessionPage({
                     {item.kind === 'study'
                       ? 'Study block'
                       : item.kind === 'rest'
-                        ? 'Look away from the screen'
+                        ? 'Choose a break activity'
                         : 'Gentle exercise'}
                   </strong>
                   <small>
@@ -1016,11 +1031,11 @@ export default function StudySessionPage({
           <div className="session-review-facts">
             <span>
               <Eye size={15} />
-              {rests} look-away rests
+              {rests} breaks
             </span>
             <span>
               <Activity size={15} />
-              {exerciseCount} exercise {exerciseCount === 1 ? 'break' : 'breaks'}
+              {config.exerciseEveryMinutes ? 'Exercise available' : 'Exercise off'}
             </span>
             <span>
               <Clock3 size={15} />
@@ -1040,7 +1055,10 @@ export default function StudySessionPage({
             <ArrowRight size={17} />
           </button>
           <p className="session-error" role="status">
-            {error || (invalid ? 'Choose between 20 minutes and 8 hours of study.' : '')}
+            {error ||
+              (invalid && config.restSeconds >= 20 && config.restSeconds <= 28800
+                ? 'Choose between 20 minutes and 8 hours of study.'
+                : '')}
           </p>
 
           {needsCamera && !config.cameraConsent && (

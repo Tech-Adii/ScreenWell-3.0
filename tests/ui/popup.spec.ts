@@ -40,14 +40,14 @@ test('a background reminder plays one chime and stays dismissible without taking
       return events;
     });
     await page.context().setOffline(true);
-    await page.evaluate(() => window.screenwell.demo(true));
+
     const mainId = await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows()[0];
       win.hide();
       return win.id;
     });
     const popupPromise = app.waitForEvent('window');
-    await page.evaluate(() => window.screenwell.demoReminder('break'));
+    await app.evaluate(({ app }) => app.emit('test-notification', 'break'));
     const popup = await popupPromise;
     await expect(popup.getByRole('button', { name: 'Do it now', exact: true })).toBeVisible();
     await expect.poll(() => audible.evaluate((events) => events.starts)).toBe(1);

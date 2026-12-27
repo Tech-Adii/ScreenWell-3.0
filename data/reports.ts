@@ -4,13 +4,13 @@ export function csvCell(value: string | number): string {
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return `"${s.replaceAll('"', '""')}"`;
 }
-export function csvReport(events: EventRecord[], demo = false): string {
+export function csvReport(events: EventRecord[]): string {
   return (
     '\ufeff' +
     [
       ['dataset', 'date_local', 'time_iso', 'type', 'value', 'detail'],
       ...events.map((e) => [
-        demo ? 'DEMO_SYNTHETIC' : 'PERSONAL_LOCAL',
+        'PERSONAL_LOCAL',
         e.day,
         new Date(e.at).toISOString(),
         e.type,

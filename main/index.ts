@@ -14,6 +14,8 @@ import {
   powerMonitor,
 } from 'electron';
 import path from 'node:path';
+import { toneIds } from '../shared/tones';
+import { listSongs, musicFile } from './library';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { Store } from '../data/store';
@@ -27,10 +29,9 @@ import { Dwell } from '../vision/posture';
 import { poseModels } from '../vision/models';
 import { mayRemind } from '../engine/scheduler';
 import { themeTokens } from '../shared/appearance';
-import { dayKey, defaults } from '../shared/defaults';
+import { dayKey } from '../shared/defaults';
 import { csvReport } from '../data/reports';
 import { pdfReport } from '../data/pdf';
-import { seedDemo } from '../data/demo';
 import {
   createStudy,
   actStudy,
@@ -42,12 +43,7 @@ import {
 } from '../engine/study';
 import { hasStudy, studyCameraAllowed, studySettings, studyVisionSelection } from '../shared/study';
 import { studyHasCamera } from '../shared/study';
-import {
-  currentStudyRest,
-  storyBreakSeconds,
-  stretchBreakSeconds,
-  studyBreakChoices,
-} from '../shared/break-stories';
+import { currentStudyRest, studyBreakChoices } from '../shared/break-stories';
 import { monitorReading, MonitorPacket } from '../shared/monitor';
 import { idleRestCreditSeconds, isAway, minIdleRestCreditSeconds } from '../engine/idle';
 import { DesktopDelivery, readWindowsNotificationSetting } from './notifications';
@@ -86,7 +82,6 @@ let win: BrowserWindow;
 let tray: Tray;
 let updateTaskbar: ReturnType<typeof createTaskbarCountdown> | undefined;
 let store: Store;
-let realStore: Store;
 let cameraOn = false;
 let quitting = false;
 let blockedRequests = 0;
@@ -447,12 +442,7 @@ async function syncCoach() {
   coach.showInactive();
 }
 function updateLogin(enabled: boolean) {
-  if (
-    !testing &&
-    app.isPackaged &&
-    !state.demo &&
-    (process.platform === 'win32' || process.platform === 'darwin')
-  )
+  if (!testing && app.isPackaged && (process.platform === 'win32' || process.platform === 'darwin'))
     app.setLoginItemSettings({
       openAtLogin: enabled,
       path: process.env.PORTABLE_EXECUTABLE_FILE ?? process.execPath,
@@ -462,7 +452,6 @@ function updateLogin(enabled: boolean) {
 async function boot() {
   fs.mkdirSync(app.getPath('userData'), { recursive: true });
   store = new Store(path.join(app.getPath('userData'), 'screenwell.sqlite'));
-  realStore = store;
   const settings = store.settings();
   nativeTheme.themeSource = settings.theme;
   state = {
@@ -473,11 +462,10 @@ async function boot() {
     deskItems: store.deskItems(),
     studyPresets: store.studyPresets(),
     study: recoverStudy(store.get('study'), Date.now()),
-    demo: false,
     privacy: { blockedRequests: 0, cameraOn: false, modelReady: false, dataPath: '', version: '' },
   };
-  if (state.engine.pending?.source === 'session' || state.engine.pending?.source === 'vision')
-    state.engine.pending = null;
+  state.engine.pending = null;
+  if (!testing) void listSongs(false, false).catch(() => undefined);
   session.defaultSession.webRequest.onBeforeRequest((details, cb) => {
     const allowed = /^(screenwell:|devtools:|data:|blob:)/.test(details.url);
     if (!allowed) blockedRequests++;
@@ -505,6 +493,7 @@ async function boot() {
   protocol.handle('screenwell', async (request) => {
     const url = new URL(request.url);
     if (url.hostname !== 'app') return new Response('Forbidden', { status: 403 });
+    if (url.pathname.startsWith('/songs/')) return musicFile(request, testing);
     const target = path.resolve(
       root,
       '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname),
@@ -706,6 +695,8 @@ async function boot() {
     store.updateStudyPreset(input);
     return emit();
   });
+  handle('songs', (open) => listSongs(open === true, testing));
+
   handle('study-start', (input) => {
     if (hasStudy(state.study))
       throw new Error('Finish or end the current session before starting another.');
@@ -716,6 +707,8 @@ async function boot() {
     logEvents(focus.events);
     stopCamera();
     state.study = createStudy(config, randomUUID(), now);
+    state.settings.studyWater = config.water;
+    store.set('settings', state.settings);
     visionAlerts = new VisionAlerts();
     store.log('study-session-started', config.studyMinutes, 'Guided study plan');
     persist();
@@ -878,7 +871,7 @@ async function boot() {
     void syncPopup();
     return emit();
   });
-  handle('reminder', (value, expectedId) => {
+  handle('reminder', (value, expectedId, seconds) => {
     const action = z
       .enum(['now', ...studyBreakChoices, 'skip', 'off', 'snooze5', 'snooze10', 'snooze15'])
       .parse(value);
@@ -888,6 +881,7 @@ async function boot() {
     )
       return snapshot();
     if (
+      action === 'music' ||
       action === 'story' ||
       action === 'stretch-break' ||
       action === 'step-away' ||
@@ -898,14 +892,20 @@ async function boot() {
       const rest = currentStudyRest(state.study, now);
       if (reminder.reason !== 'study-rest' || !rest || rest.session.id !== reminder.studyId)
         return snapshot();
+      if (action === 'stretch-break' && !rest.session.config.exerciseEveryMinutes)
+        return snapshot();
+      const duration = z
+        .number()
+        .int()
+        .min(20)
+        .max(28800)
+        .parse(seconds ?? rest.session.config.restSeconds);
+      rest.step.seconds = duration;
+      rest.session.deadline = now + duration * 1000;
+      rest.session.remainingMs = duration * 1000;
       state.engine.pending = null;
       store.log('study-break-choice', 1, action);
-      if (action === 'story' || action === 'stretch-break') {
-        const minimum = action === 'story' ? storyBreakSeconds : stretchBreakSeconds;
-        const deadline = rest.session.deadline!;
-        const extension = Math.max(0, now + minimum * 1000 - deadline);
-        rest.session.deadline = deadline + extension;
-        rest.step.seconds += Math.ceil(extension / 1000);
+      if (action !== 'step-away') {
         store.log('reminder-accepted', 1, `study-${action}`);
         if (win.isMinimized()) win.restore();
         win.show();
@@ -1012,8 +1012,7 @@ async function boot() {
       start.setDate(start.getDate() - (days - 1));
       return e.at >= start.getTime();
     });
-    if (format === 'csv')
-      await fs.promises.writeFile(result.filePath, csvReport(events, state.demo), 'utf8');
+    if (format === 'csv') await fs.promises.writeFile(result.filePath, csvReport(events), 'utf8');
     else
       await fs.promises.writeFile(
         result.filePath,
@@ -1022,7 +1021,6 @@ async function boot() {
           state.settings,
           days,
           await fs.promises.readFile(path.join(root, 'fonts/NotoSans-Regular.ttf')),
-          state.demo,
         ),
       );
     return result.filePath;
@@ -1225,68 +1223,21 @@ async function boot() {
   handle('feedback', (value) => {
     store.feedback(z.string().trim().min(1).max(2000).parse(value));
   });
-  handle('demo', (value) => {
-    const on = z.boolean().parse(value);
-    if (on === state.demo) return snapshot();
-    stopCamera();
-    if (on) {
-      persist();
-      store = new Store(':memory:');
-      const settings = {
-        ...defaults,
-        theme: state.settings.theme,
-        palette: state.settings.palette,
-        primaryColor: state.settings.primaryColor,
-        companionColor: state.settings.companionColor,
-        fontScale: state.settings.fontScale,
-        reducedMotion: state.settings.reducedMotion,
-        contrast: state.settings.contrast,
-        motionLevel: state.settings.motionLevel,
-        ambientEffects: state.settings.ambientEffects,
-        sound: state.settings.sound,
-        chime: state.settings.chime,
-        name: 'Alex',
-        onboarded: true,
-        quietEnabled: false,
-        activeStart: '00:00',
-        activeEnd: '00:00',
+  // Only the development test runner can dispatch notification fixtures.
+  if (testing && !app.isPackaged && process.env.SCREENWELL_DATA_DIR) {
+    (app as import('node:events').EventEmitter).on('test-notification', (value: unknown) => {
+      const type = z.enum(reminderTypes).parse(value);
+      state.engine.pending = {
+        id: randomUUID(),
+        type,
+        createdAt: Date.now(),
+        source: 'timer',
+        soft: false,
       };
-      state.settings = settings;
-      state.engine = createEngine(settings);
-      state.demo = true;
-      state.study = null;
-      seedDemo(store, settings);
-      store.set('settings', settings);
-      state.engine.nextDue.break = Date.now() + 15000;
-    } else {
-      store.close();
-      store = realStore;
-      const settings = store.settings();
-      state.settings = settings;
-      state.engine = store.engine() ?? createEngine(settings);
-      state.engine.lastTick = Date.now() - 120000;
-      state.demo = false;
-      state.study = recoverStudy(store.get('study'), Date.now());
-    }
-    persist();
-    void syncPopup();
-    return emit();
-  });
-  handle('demo-reminder', (value) => {
-    if (!state.demo) throw new Error('Only available in labelled demo mode');
-    const type = z.enum(['break', 'water', 'stretch', 'eyes', 'posture']).parse(value);
-    if (!mayRemind(state.engine, state.settings, type, Date.now())) return snapshot();
-    state.engine.pending = {
-      id: `demo-${Date.now()}`,
-      type,
-      createdAt: Date.now(),
-      source: 'timer',
-      soft: false,
-    };
-    persist();
-    void syncPopup();
-    return emit();
-  });
+      void syncPopup();
+      emit();
+    });
+  }
   ipcMain.on('activity', (event) => {
     if (event.sender === win.webContents) {
       lastActivity = Date.now();
@@ -1294,7 +1245,6 @@ async function boot() {
     }
   });
   handle('delete-data', async () => {
-    if (state.demo) return snapshot();
     const result = await dialog.showMessageBox(win, {
       type: 'warning',
       title: 'Delete your ScreenWell data?',
@@ -1304,7 +1254,7 @@ async function boot() {
       defaultId: 0,
       cancelId: 0,
     });
-    if (result.response === 1 && !state.demo) {
+    if (result.response === 1) {
       stopCamera();
       updateLogin(false);
       store.clear();
@@ -1471,6 +1421,17 @@ async function boot() {
         if (!result.session.cameraAuthorized) stopCamera();
       }
       const notice = syncStudyNotices();
+      if (
+        result.phaseChanged &&
+        previous.steps[previous.index]?.kind === 'rest' &&
+        previous.status === 'running' &&
+        state.study.status !== 'paused' &&
+        !state.engine.pending &&
+        state.settings.sound &&
+        !isQuiet(state.settings, now)
+      ) {
+        win.webContents.send('reminder-chime', state.settings.chime);
+      }
       if (result.changed || notice) {
         persist();
         emit();
@@ -1495,7 +1456,7 @@ async function boot() {
       updateTaskbar?.(state);
       return;
     }
-    const result = tick(state.engine, state.settings, Date.now(), lastActivity);
+    const result = tick(state.engine, state.settings, Date.now(), lastActivity, false);
     state.engine = result.state;
     logEvents(result.events);
     if (result.changed) {
@@ -1550,12 +1511,16 @@ const settingsSchema = z.object({
   reducedMotion: z.boolean(),
   startAtLogin: z.boolean(),
   sound: z.boolean(),
-  chime: z.enum(['soft', 'wood', 'clear']).default('soft'),
+  chime: z.enum(toneIds).default('soft'),
   voice: z.boolean(),
   voiceURI: z.string().max(256).nullable().default(null),
   autoDelay: z.boolean(),
   idlePause: z.boolean(),
   coachWidget: z.boolean(),
+  studyWater: z.boolean().optional(),
+  glassMl: z.number().int().min(1).max(5000).optional(),
+  waterUnit: z.enum(['mL', 'L']).optional(),
+  sessionGlasses: z.number().int().min(0).max(30).optional(),
   waterGoal: z.number().int().min(1).max(30),
   waterInterval: z.number().min(5).max(240),
   enabled: z.object({
@@ -1629,7 +1594,6 @@ app.once('before-quit', () => {
 });
 app.once('quit', () => {
   store?.close();
-  if (realStore !== store) realStore?.close();
 });
 app.on('window-all-closed', () => {
   if (!quitting && (testing || process.platform === 'linux')) app.quit();

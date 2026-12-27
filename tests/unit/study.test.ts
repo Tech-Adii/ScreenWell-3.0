@@ -76,23 +76,22 @@ describe('guided study plan', () => {
       );
       expect(plan.every((s) => s.seconds > 0)).toBe(true);
       expect(plan.filter((s) => s.kind === 'rest')).toHaveLength(Math.ceil(studyMinutes / 20));
-      expect(plan.filter((s) => s.kind === 'exercise')).toHaveLength(Math.floor(studyMinutes / 60));
+      expect(plan.filter((s) => s.kind === 'exercise')).toHaveLength(0);
     },
   );
-  it('splits study around the 30-minute exercise preference without losing minutes', () => {
+  it('offers exercise inside regular breaks without splitting study blocks', () => {
     const plan = studyPlan({ ...defaultStudyConfig, studyMinutes: 60, exerciseEveryMinutes: 30 });
     expect(plan.map((s) => `${s.kind}:${s.seconds}`)).toEqual([
       'study:1200',
       'rest:30',
-      'study:600',
-      'exercise:120',
-      'study:600',
+      'study:1200',
       'rest:30',
       'study:1200',
       'rest:30',
-      'exercise:120',
     ]);
-    expect(plan.filter((s) => s.kind === 'exercise').map((s) => s.studyMinutes)).toEqual([30, 60]);
+    expect(plan).toEqual(
+      studyPlan({ ...defaultStudyConfig, studyMinutes: 60, exerciseEveryMinutes: 0 }),
+    );
     expect(
       studyPlan({ ...defaultStudyConfig, exerciseEveryMinutes: 0 }).some(
         (s) => s.kind === 'exercise',

@@ -63,6 +63,7 @@ export function tick(
   settings: Settings,
   now: number,
   lastActivity = 0,
+  scheduleTimers = true,
 ): { state: EngineState; events: SchedulerEvent[]; changed: boolean } {
   const state: EngineState = structuredClone(input);
   const events: SchedulerEvent[] = [];
@@ -94,7 +95,7 @@ export function tick(
     state.pending = null;
     changed = true;
   }
-  if (state.pending) return { state, events, changed };
+  if (state.pending || !scheduleTimers) return { state, events, changed };
   for (const type of reminderTypes) {
     if (state.nextDue[type] > now) continue;
     if (!mayRemind(state, settings, type, now)) {

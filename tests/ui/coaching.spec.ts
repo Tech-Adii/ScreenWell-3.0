@@ -44,7 +44,7 @@ test('six-choice reminder guides and single-owner offline speech work in foregro
         canceled++;
       };
     });
-    await page.evaluate(() => window.screenwell.demo(true));
+
     await page.evaluate(async () => {
       const s = await window.screenwell.snapshot();
       await window.screenwell.settings({
@@ -52,7 +52,7 @@ test('six-choice reminder guides and single-owner offline speech work in foregro
         enabled: { ...s.settings.enabled, break: false },
       });
     });
-    await page.evaluate(() => window.screenwell.demoReminder('eyes'));
+    await app.evaluate(({ app }) => app.emit('test-notification', 'eyes'));
     const guide = page.getByRole('region', { name: 'Six eye-break choices' });
     await expect(guide.locator('.guide-choices button')).toHaveCount(6);
     await expect(guide.getByRole('button', { name: 'Read this exercise aloud' })).toBeDisabled();
@@ -89,7 +89,7 @@ test('six-choice reminder guides and single-owner offline speech work in foregro
         app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMinimized()),
       )
       .toBe(true);
-    await page.evaluate(() => window.screenwell.demoReminder('stretch'));
+    await app.evaluate(({ app }) => app.emit('test-notification', 'stretch'));
     expect((await page.evaluate(() => window.screenwell.snapshot())).engine.pending?.type).toBe(
       'stretch',
     );

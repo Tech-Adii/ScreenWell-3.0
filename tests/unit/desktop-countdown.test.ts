@@ -16,7 +16,7 @@ describe('desktop countdown', () => {
       study: createStudy(defaultStudyConfig, 'study', now),
     };
     expect(desktopCountdown(data, now + 1000)).toMatchObject({
-      label: 'Eye break in',
+      label: 'Break in',
       remaining: 1199000,
     });
     data.study = actStudy(data.study, { type: 'pause' }, now + 5000);
@@ -29,31 +29,31 @@ describe('desktop countdown', () => {
     const deadline = data.study.deadline!;
     data.study = tickStudy({ ...data.study, lastTickAt: deadline - 1000 }, deadline).session;
     expect(desktopCountdown(data, deadline + 1000)).toMatchObject({
-      label: 'Eye break ends in',
+      label: 'Break ends in',
       remaining: 29000,
     });
   });
 
-  it('counts down to exercise when a study block ends at a movement break', () => {
+  it('keeps the block length when an older plan has a separate exercise interval', () => {
     const study = createStudy({ ...defaultStudyConfig, exerciseEveryMinutes: 30 }, 'exercise', now);
     study.index = 2;
     study.deadline = now + study.steps[2].seconds * 1000;
     expect(desktopCountdown({ settings, engine: createEngine(settings, now), study }, now)).toEqual(
       {
-        label: 'Stretch break in',
-        remaining: 600000,
+        label: 'Break in',
+        remaining: 1200000,
         progress: 0,
       },
     );
   });
 
-  it('does not count down to disabled reminders or reminders during quiet hours', () => {
+  it('does not start a reminder countdown without a session', () => {
     const engine = createEngine(settings, now);
     engine.nextDue.break = now + 1000;
     engine.nextDue.water = now + 2000;
     engine.disabledToday.break = dayKey(now);
     const data = { settings, engine, study: null };
-    expect(desktopCountdown(data, now)).toEqual({ label: 'Water reminder in', remaining: 2000 });
+    expect(desktopCountdown(data, now)).toEqual({ label: '' });
     const quiet = { ...settings, quietEnabled: true, quietStart: '11:00', quietEnd: '13:00' };
     expect(desktopCountdown({ ...data, settings: quiet }, now)).toEqual({ label: 'Quiet hours' });
   });

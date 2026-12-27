@@ -78,13 +78,17 @@ export interface Settings {
   reducedMotion: boolean;
   startAtLogin: boolean;
   sound: boolean;
-  chime: 'soft' | 'wood' | 'clear';
+  chime: import('./tones').Tone;
   voice: boolean;
   voiceURI: string | null;
   autoDelay: boolean;
   idlePause: boolean;
   coachWidget: boolean;
   waterGoal: number;
+  studyWater?: boolean;
+  glassMl?: number;
+  waterUnit?: 'L' | 'mL';
+  sessionGlasses?: number;
   waterInterval: number;
   enabled: Record<ReminderType, boolean>;
   cameraConsent: boolean;
@@ -199,7 +203,6 @@ export interface Snapshot {
   engine: EngineState;
   events: EventRecord[];
   privacy: PrivacyStatus;
-  demo: boolean;
   plan: DailyPlan;
   deskItems: Priority[];
   study: StudySession | null;
@@ -302,6 +305,8 @@ export type ReminderAction =
   | import('./break-stories').StudyBreakChoice;
 export interface ScreenWellAPI {
   platform: 'darwin' | 'win32' | 'linux' | 'other';
+  songs(open?: boolean): Promise<string[]>;
+
   snapshot(): Promise<Snapshot>;
   checkNotifications(): Promise<Snapshot>;
   speak(text: string | null): Promise<void>;
@@ -315,7 +320,7 @@ export interface ScreenWellAPI {
   settings(settings: Settings): Promise<Snapshot>;
   calibration(update: CalibrationUpdate): Promise<Snapshot>;
   focus(minutes: number | null): Promise<Snapshot>;
-  reminder(action: ReminderAction, expectedId?: string): Promise<Snapshot>;
+  reminder(action: ReminderAction, expectedId?: string, seconds?: number): Promise<Snapshot>;
   water(glasses?: number): Promise<Snapshot>;
   undoWater(id: number): Promise<Snapshot>;
   event(
@@ -333,8 +338,6 @@ export interface ScreenWellAPI {
   export(format: 'csv' | 'pdf', days: number): Promise<string | null>;
   deleteData(): Promise<Snapshot>;
   feedback(text: string): Promise<void>;
-  demo(on: boolean): Promise<Snapshot>;
-  demoReminder(type: ReminderType): Promise<Snapshot>;
   suggest(accept: boolean): Promise<Snapshot>;
   activity(): void;
   openMain(): Promise<void>;
@@ -347,4 +350,14 @@ declare global {
   interface Window {
     screenwell: ScreenWellAPI;
   }
+}
+
+export interface LibraryStory {
+  id: string;
+  title: string;
+  file: string;
+  source: string;
+  seconds: number;
+  paragraphs: string[];
+  category: string;
 }

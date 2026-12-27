@@ -8,7 +8,6 @@ export async function pdfReport(
   settings: Settings,
   days: number,
   fontBytes: Uint8Array,
-  demo = false,
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
@@ -74,7 +73,6 @@ export async function pdfReport(
   const endDate = displayDate(rows.at(-1)!.day);
   line(settings.name.trim() || 'Your progress', 16);
   line(days === 1 ? endDate : `${startDate} – ${endDate}`, 10, muted);
-  if (demo) line('DEMO MODE • SAMPLE DATA', 10, accent);
   y -= 14;
   const total = (key: 'focusMinutes' | 'breaks' | 'water' | 'skipped') =>
     rows.reduce((sum, day) => sum + day[key], 0);

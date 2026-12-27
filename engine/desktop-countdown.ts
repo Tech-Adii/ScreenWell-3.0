@@ -1,6 +1,6 @@
 import { hasStudy, studyRemaining } from '../shared/study';
 import type { ReminderType, Snapshot } from '../shared/types';
-import { isFocused, isQuiet, upcomingReminders } from './scheduler';
+import { isFocused, isQuiet } from './scheduler';
 
 export type DesktopCountdown =
   { label: string } | { label: string; remaining: number; progress?: number; paused?: boolean };
@@ -33,11 +33,11 @@ export function desktopCountdown(
     const next = study.steps[study.index + 1]?.kind;
     const label =
       step.kind === 'rest'
-        ? 'Eye break ends in'
+        ? 'Break ends in'
         : step.kind === 'exercise'
           ? 'Stretch break ends in'
           : next === 'rest'
-            ? 'Eye break in'
+            ? 'Break in'
             : next === 'exercise'
               ? 'Stretch break in'
               : 'Study block ends in';
@@ -71,11 +71,5 @@ export function desktopCountdown(
   }
   if (isQuiet(settings, now)) return { label: 'Quiet hours' };
 
-  const [next] = upcomingReminders(engine, settings, now);
-  if (!next) return { label: '' };
-  if (pending?.type === next.type) return { label: `${reminderNames[next.type]} ready` };
-  const remaining = next.at - now;
-  return remaining <= 0
-    ? { label: `${reminderNames[next.type]} due` }
-    : { label: `${reminderNames[next.type]} in`, remaining };
+  return pending ? { label: reminderNames[pending.type] + ' ready' } : { label: '' };
 }

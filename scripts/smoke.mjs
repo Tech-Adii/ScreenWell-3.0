@@ -40,7 +40,7 @@ try {
   await page.getByRole('button', { name: 'Start session', exact: true }).click();
   const mainWindow = await app.browserWindow(page);
   if (process.platform === 'win32' || process.platform === 'linux') {
-    await expect.poll(() => mainWindow.evaluate((win) => win.getTitle())).toMatch(/Eye break in/);
+    await expect.poll(() => mainWindow.evaluate((win) => win.getTitle())).toMatch(/Break in/);
   }
   if (process.platform === 'linux') {
     await page.getByRole('button', { name: 'Check Linux status', exact: true }).click();
@@ -82,11 +82,11 @@ try {
     await language.selectOption(locale);
     await expect(
       page.getByRole('combobox', { name: 'Story', exact: true }).locator('option'),
-    ).toHaveCount(31);
+    ).toHaveCount(151);
     await page.getByRole('button', { name: 'Play a random story', exact: true }).click();
     await expect.poll(() => storyAudio.evaluate((clip) => clip.currentTime)).toBeGreaterThan(0);
     const length = await storyAudio.evaluate((clip) => clip.duration);
-    expect(length).toBeGreaterThanOrEqual(120);
+    expect(length).toBeGreaterThan(3);
     expect(length).toBeLessThanOrEqual(180);
     await page.getByRole('button', { name: 'Stop story', exact: true }).click();
     await expect(

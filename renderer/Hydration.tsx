@@ -4,7 +4,7 @@ import { Settings, Snapshot } from '../shared/types';
 import { dayKey } from '../shared/defaults';
 import { hydrationStreak, weekSummary } from '../data/insights';
 import { hasStudy } from '../shared/study';
-import { upcomingReminders } from '../engine/scheduler';
+
 import { Toggle } from './components';
 import { CelebrationBurst } from './MotionGraphics';
 export default function Hydration({
@@ -17,13 +17,31 @@ export default function Hydration({
   const today = data.events.filter((e) => e.day === dayKey() && e.type === 'water');
   const latestManual = today.filter((event) => event.detail === 'Manual log').at(-1);
   const week = weekSummary(data.events, data.settings);
-  const nextWater = upcomingReminders(data.engine, data.settings, Date.now()).find(
-    (entry) => entry.type === 'water',
-  );
   const peak = Math.max(data.settings.waterGoal, ...week.map((day) => day.water));
   const count = today.reduce((a, e) => a + e.value, 0);
   const goal = data.settings.waterGoal;
   const [s, set] = useState(data.settings);
+  const unit = s.waterUnit ?? 'mL';
+  const ml = s.glassMl ?? 250;
+  const scale = unit === 'L' ? 1000 : 1;
+  const volume = (glasses: number) => String((glasses * ml) / scale) + ' ' + unit;
+  const [amount, setAmount] = useState(String(ml / scale));
+  const active = data.study && hasStudy(data.study) ? data.study : null;
+  const sessionCount = active
+    ? data.events
+        .filter((e) => e.type === 'water' && e.at >= active.startedAt)
+        .reduce((v, e) => v + e.value, 0)
+    : 0;
+  const valid =
+    Number.isInteger(s.waterGoal) &&
+    s.waterGoal >= 1 &&
+    s.waterGoal <= 30 &&
+    ml > 0 &&
+    ml <= 5000 &&
+    Math.abs(Number(amount) * scale - ml) < 0.00001 &&
+    Number.isInteger(s.sessionGlasses ?? 0) &&
+    (s.sessionGlasses ?? 0) >= 0 &&
+    (s.sessionGlasses ?? 0) <= 30;
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [celebration, setCelebration] = useState(0);
@@ -59,7 +77,119 @@ export default function Hydration({
         <h1>Stay in your flow</h1>
         <p>Make room for water, one glass at a time.</p>
       </div>
-      <div className="two-col">
+      <section className="card space-top">
+        <div className="card-heading">
+          <h2>
+            <Clock3 size={19} /> Your water rhythm
+          </h2>
+        </div>
+        <p className="muted">
+          {hasStudy(data.study)
+            ? data.study.config.water
+              ? 'Your study plan schedules water reminders after breaks.'
+              : 'Water reminders are off for this study plan.'
+            : 'Set your own serving size and goals here. Reminder changes apply to new sessions.'}
+        </p>
+        <div className="form-row">
+          <label>
+            Daily goal (glasses)
+            <input
+              type="number"
+              min={1}
+              max={30}
+              value={s.waterGoal}
+              onChange={(e) => set({ ...s, waterGoal: Number(e.target.value) })}
+            />
+          </label>
+          <label>
+            Glass size
+            <input
+              type="number"
+              min={1 / scale}
+              max={5000 / scale}
+              step={1 / scale}
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                set({ ...s, glassMl: Math.round(Number(e.target.value) * scale) });
+              }}
+            />
+          </label>
+          <label>
+            Volume unit
+            <select
+              value={unit}
+              onChange={(e) => {
+                const waterUnit = e.target.value as 'L' | 'mL';
+                set({ ...s, waterUnit });
+                setAmount(String(ml / (waterUnit === 'L' ? 1000 : 1)));
+              }}
+            >
+              <option value="mL">Millilitres (mL)</option>
+              <option value="L">Litres (L)</option>
+            </select>
+          </label>
+          <label>
+            Session goal (glasses)
+            <input
+              type="number"
+              min={0}
+              max={30}
+              value={s.sessionGlasses ?? 0}
+              onChange={(e) => set({ ...s, sessionGlasses: Number(e.target.value) })}
+            />
+          </label>
+        </div>
+        {valid ? (
+          <div className="water-summary">
+            <strong>
+              Today · {volume(count)} of {volume(s.waterGoal)}
+            </strong>
+            <span>
+              {s.sessionGlasses
+                ? (active ? 'This session · ' + sessionCount + ' of ' : 'Per session · ') +
+                  s.sessionGlasses +
+                  ' glasses (' +
+                  volume(s.sessionGlasses) +
+                  ')'
+                : 'Session goal off · enter a number above zero to enable it.'}
+            </span>
+            <small>
+              Volumes use your selected glass size. Session drinks also count towards today’s goal.
+            </small>
+          </div>
+        ) : (
+          <p role="alert">
+            Choose 1–30 daily glasses, 0–30 session glasses and a glass size of 1–5,000 mL in whole
+            millilitres.
+          </p>
+        )}
+        <Toggle
+          label="Water reminders for new sessions"
+          description="Show a water reminder after each break."
+          checked={s.studyWater ?? true}
+          onChange={(studyWater) => set({ ...s, studyWater })}
+        />
+        <button
+          className="primary space-top"
+          disabled={!valid}
+          onClick={() =>
+            void save({
+              ...data.settings,
+              waterGoal: s.waterGoal,
+              glassMl: ml,
+              waterUnit: unit,
+              sessionGlasses: s.sessionGlasses ?? 0,
+              studyWater: s.studyWater ?? true,
+            })
+              .then(() => setStatus('Your water rhythm is saved.'))
+              .catch(() => setStatus('Check your goal and glass size, then try again.'))
+          }
+        >
+          Save water rhythm
+        </button>
+      </section>
+      <div className="two-col space-top">
         <section className="card water-card">
           <p className="eyebrow">TODAY’S HYDRATION</p>
           <div className="water-illustration" aria-label={`${count} of ${goal} glasses`} role="img">
@@ -184,85 +314,6 @@ export default function Hydration({
         <p className="muted">
           Reached your current goal on {week.filter((day) => day.water >= goal).length} of 7 days.
         </p>
-      </section>
-      <section className="card space-top">
-        <div className="card-heading">
-          <h2>
-            <Clock3 size={19} /> Your water rhythm
-          </h2>
-        </div>
-        <p className="muted">
-          {hasStudy(data.study)
-            ? data.study.config.water
-              ? 'Your study plan schedules water reminders after eye rests.'
-              : 'Water reminders are off for this study plan.'
-            : nextWater
-              ? `Next reminder around ${new Date(Math.max(Date.now(), nextWater.at)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`
-              : 'Water reminders follow your active hours and quiet hours.'}
-        </p>
-        <div className="form-row">
-          <label>
-            Daily goal (glasses)
-            <input
-              type="number"
-              min={1}
-              max={30}
-              value={s.waterGoal}
-              onChange={(e) => set({ ...s, waterGoal: Number(e.target.value) })}
-            />
-          </label>
-          <label>
-            Remind me every (minutes)
-            <input
-              type="number"
-              min={5}
-              max={240}
-              value={s.waterInterval}
-              onChange={(e) => set({ ...s, waterInterval: Number(e.target.value) })}
-            />
-          </label>
-        </div>
-        <div className="form-row">
-          <label>
-            Active from
-            <input
-              type="time"
-              value={s.activeStart}
-              onChange={(e) => set({ ...s, activeStart: e.target.value })}
-            />
-          </label>
-          <label>
-            Until
-            <input
-              type="time"
-              value={s.activeEnd}
-              onChange={(e) => set({ ...s, activeEnd: e.target.value })}
-            />
-          </label>
-        </div>
-        <Toggle
-          label="Gentle water reminders"
-          description="Only during active hours. Focus mode and quiet hours always come first."
-          checked={s.enabled.water}
-          onChange={(v) => set({ ...s, enabled: { ...s.enabled, water: v } })}
-        />
-        <button
-          className="primary space-top"
-          onClick={() =>
-            void save({
-              ...data.settings,
-              waterGoal: s.waterGoal,
-              waterInterval: s.waterInterval,
-              activeStart: s.activeStart,
-              activeEnd: s.activeEnd,
-              enabled: { ...data.settings.enabled, water: s.enabled.water },
-            })
-              .then(() => setStatus('Your water rhythm is saved.'))
-              .catch(() => setStatus('Check your goal and reminder interval, then try again.'))
-          }
-        >
-          Save water rhythm
-        </button>
       </section>
     </>
   );

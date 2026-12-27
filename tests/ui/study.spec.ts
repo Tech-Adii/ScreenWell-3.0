@@ -1,6 +1,6 @@
 import { test, expect, _electron as electron } from '@playwright/test';
 import { createRequire } from 'node:module';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, copyFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Store } from '../../data/store';
@@ -48,14 +48,15 @@ test('the multilingual library is in the sidebar and timed stories stop with the
       await language.selectOption(voice);
       await expect(
         page.getByRole('combobox', { name: 'Story', exact: true }).locator('option'),
-      ).toHaveCount(31);
+      ).toHaveCount(151);
     }
     await page.getByRole('button', { name: 'Study session', exact: true }).click();
     await page.getByRole('button', { name: 'Resume study session' }).click();
     const choices = page.getByRole('group', { name: 'Choose a break activity' });
-    await expect(choices.getByRole('button', { name: 'Step away' })).toBeVisible();
+    await expect(choices.getByRole('button', { name: 'Take a walk' })).toBeVisible();
     await expect(choices.getByRole('button', { name: 'Rest my eyes' })).toBeVisible();
-    await expect(choices.getByRole('button', { name: /Stretch/ })).toBeVisible();
+    await expect(choices.getByRole('button', { name: 'Exercise' })).toBeVisible();
+    await page.getByRole('spinbutton', { name: 'Break duration' }).fill('180');
     await page.getByRole('button', { name: 'Listen to a story' }).click();
     await expect(page.getByRole('heading', { name: 'Story break' })).toBeVisible();
     const snapshot = () => page.evaluate(() => window.screenwell.snapshot());
@@ -67,7 +68,8 @@ test('the multilingual library is in the sidebar and timed stories stop with the
     await expect(page.getByRole('button', { name: 'Play a random story' })).toBeDisabled();
     await language.selectOption('hi');
     await page.getByRole('combobox', { name: 'Category' }).selectOption('krishna');
-    await page.getByRole('button', { name: 'Play a random story' }).click();
+    await page.getByRole('combobox', { name: 'Story', exact: true }).selectOption('sudama-rice');
+    await page.getByRole('button', { name: 'Play story', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Stop story' })).toBeVisible();
     await expect(page.getByText(/Retelling from Śrīmad Bhāgavatam 10\./)).toBeVisible();
     expect(await audio.evaluate((element: HTMLAudioElement) => element.src)).toContain(
@@ -85,10 +87,11 @@ test('the multilingual library is in the sidebar and timed stories stop with the
       .toBe(true);
     await language.selectOption('kn');
     await page.getByRole('combobox', { name: 'Category' }).selectOption('moral');
-    await page.getByRole('button', { name: 'Play a random story' }).click();
+    await page.getByRole('combobox', { name: 'Story', exact: true }).selectOption('tale-20');
+    await page.getByRole('button', { name: 'Play story', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Stop story' })).toBeVisible();
     expect(await audio.evaluate((element: HTMLAudioElement) => element.src)).toContain(
-      '/stories/kn/',
+      '/stories/new/tale-20-kn.ogg',
     );
     const playingAudio = await audio.elementHandle();
     await page.evaluate(() => window.screenwell.studyAction({ type: 'skip' }));
@@ -104,7 +107,8 @@ test('the scheduled stretch choice keeps the break timer running', async () => {
   const { app, page } = await launch(true);
   try {
     await page.getByRole('button', { name: 'Resume study session' }).click();
-    await page.getByRole('button', { name: 'Stretch · 2 min', exact: true }).click();
+    await page.getByRole('spinbutton', { name: 'Break duration' }).fill('120');
+    await page.getByRole('button', { name: 'Exercise', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Guided exercise' })).toBeVisible();
     const snapshot = () => page.evaluate(() => window.screenwell.snapshot());
     const active = (await snapshot()).study!;
@@ -126,7 +130,7 @@ test('Windows taskbar countdown advances while the study window is minimized', a
     const title = () => window.evaluate((window) => window.getTitle());
     await expect.poll(() => window.evaluate((window) => window.isVisible())).toBe(true);
     await page.getByRole('button', { name: 'Start session', exact: true }).click();
-    await expect.poll(title).toMatch(/^ScreenWell · Eye break in \d+:\d\d$/);
+    await expect.poll(title).toMatch(/^ScreenWell · Break in \d+:\d\d$/);
     await window.evaluate((window) => window.minimize());
     await expect.poll(() => window.evaluate((window) => window.isMinimized())).toBe(true);
     const before = await title();
@@ -150,8 +154,11 @@ test('walking away freezes study until a stable return', async () => {
     await page.evaluate(async () => {
       navigator.mediaDevices.getUserMedia = () => new Promise<MediaStream>(() => {});
       await window.screenwell.studyAction({ type: 'resume', cameraConsent: true });
-      await window.screenwell.camera(true);
     });
+    // Resume starts the camera. A second start here would reset the simulated tracking history mid-test.
+    await expect
+      .poll(() => page.evaluate(async () => (await window.screenwell.snapshot()).privacy.cameraOn))
+      .toBe(true);
     const feed = async (quality: TrackingQuality, frames = 1) => {
       for (let i = 0; i < frames; i++) {
         await app.evaluate(() => {
@@ -217,8 +224,11 @@ test('dim tracking stays on and time out of view only counts as a rest after con
     await page.evaluate(async () => {
       navigator.mediaDevices.getUserMedia = () => new Promise<MediaStream>(() => {});
       await window.screenwell.studyAction({ type: 'resume', cameraConsent: true });
-      await window.screenwell.camera(true);
     });
+    // Resume starts the camera. A second start here would reset the simulated tracking history mid-test.
+    await expect
+      .poll(() => page.evaluate(async () => (await window.screenwell.snapshot()).privacy.cameraOn))
+      .toBe(true);
     const feed = async (quality: TrackingQuality, frames = 1) => {
       for (let i = 0; i < frames; i++) {
         await app.evaluate(() => {
@@ -298,15 +308,15 @@ test('study wizard, previewed schedule, camera-free pause/resume, saved recovery
       .getByRole('button', { name: '1 hour', exact: true })
       .click();
     await expect(page.getByRole('checkbox', { name: 'Detect when I step away' })).toBeVisible();
-    await page.getByRole('combobox', { name: 'Session exercise frequency' }).selectOption('30');
-    const eyeRest = page.getByRole('combobox', { name: 'Session eye-rest duration' });
-    await eyeRest.selectOption(String(storyBreakSeconds));
-    await expect(page.locator('.session-review-facts')).toContainText('73 min including resets');
-    await eyeRest.selectOption('30');
-    await expect(page.locator('.session-review-facts')).toContainText('3 look-away rests');
-    await expect(page.locator('.session-review-facts')).toContainText('2 exercise breaks');
+    await expect(page.getByRole('checkbox', { name: 'Offer exercise at breaks' })).toBeChecked();
+    const eyeRest = page.getByRole('spinbutton', { name: 'Session break duration' });
+    await eyeRest.fill(String(storyBreakSeconds));
+    await expect(page.locator('.session-review-facts')).toContainText('69 min including resets');
+    await eyeRest.fill('30');
+    await expect(page.locator('.session-review-facts')).toContainText('3 breaks');
+    await expect(page.locator('.session-review-facts')).toContainText('Exercise available');
     await expect(page.locator('.session-review-facts')).toContainText(
-      '65 min 30 sec including resets',
+      '61 min 30 sec including resets',
     );
     await page.screenshot({
       path: 'test-results/study-plan-light.png',
@@ -357,7 +367,7 @@ test('study profiles survive restart and require new permission for saved camera
   try {
     await expect(page.getByRole('checkbox', { name: 'Detect when I step away' })).toBeVisible();
     await page.getByRole('button', { name: /Quick Review/ }).click();
-    await expect(page.getByRole('spinbutton', { name: 'Custom study hours' })).toHaveValue('0.5');
+    await expect(page.getByLabel('Custom study minutes')).toHaveValue('30');
     await expect(page.getByRole('combobox', { name: 'Session study block length' })).toHaveValue(
       '15',
     );
@@ -372,9 +382,9 @@ test('study profiles survive restart and require new permission for saved camera
     const consent = page.getByRole('checkbox', { name: /Allow the camera for these checks/ });
     await consent.check();
     await expect(page.getByRole('button', { name: 'Start session', exact: true })).toBeEnabled();
-    await page.getByRole('button', { name: 'Save current plan' }).click();
-    await page.getByRole('textbox', { name: 'Profile name' }).fill(` ${profile} `);
-    await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+    await page.getByRole('button', { name: 'Name & save plan' }).click();
+    await page.getByRole('textbox', { name: 'Plan name' }).fill(` ${profile} `);
+    await page.getByRole('button', { name: 'Save plan', exact: true }).click();
     await expect(page.getByRole('button', { name: profile, exact: true })).toBeVisible();
     const saved = (await page.evaluate(() => window.screenwell.snapshot())).studyPresets[0];
     expect(saved.config).toMatchObject({ studyMinutes: 90, blockMinutes: 30, distance: true });
@@ -398,9 +408,9 @@ test('study profiles survive restart and require new permission for saved camera
     ).not.toBeChecked();
     await expect(page.getByRole('button', { name: 'Start session', exact: true })).toBeDisabled();
     expect((await page.evaluate(() => window.screenwell.snapshot())).privacy.cameraOn).toBe(false);
-    await page.getByRole('button', { name: 'Save current plan' }).click();
-    await page.getByRole('textbox', { name: 'Profile name' }).fill(profile.toUpperCase());
-    await expect(page.getByRole('button', { name: 'Save profile', exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: 'Name & save plan' }).click();
+    await page.getByRole('textbox', { name: 'Plan name' }).fill(profile.toUpperCase());
+    await expect(page.getByRole('button', { name: 'Save plan', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.screenshot({ path: 'test-results/study-profiles.png', animations: 'disabled' });
     await page.getByRole('button', { name: `Remove ${profile}` }).click();
@@ -637,7 +647,7 @@ test('camera permission failure remains usable and unchecked calibrations are re
     await app.close();
   }
 });
-test('authoritative rest, animated water, exercise guide and recovery run without a camera', async () => {
+test('authoritative rest, animated water, logging and recovery run without a camera', async () => {
   const { app, page } = await launch(true);
   try {
     await expect(page.getByRole('button', { name: 'Resume study session' })).toBeVisible();
@@ -654,18 +664,10 @@ test('authoritative rest, animated water, exercise guide and recovery run withou
     };
     await shift(31000);
     await expect(page.locator('.session-reminder-art.art-water')).toBeVisible();
-    await page.getByRole('button', { name: 'I drank water', exact: true }).click();
-    for (let i = 0; i < 10; i++) await shift(60000);
-    await expect(page.getByRole('heading', { name: 'Time for a little movement.' })).toBeVisible();
-    await expect(page.locator('.session-exercise')).toBeVisible();
-    await expect(
-      page.getByText('Camera cues cannot verify every exercise or repetition.'),
-    ).toBeVisible();
-    await page.screenshot({
-      path: 'test-results/study-exercise.png',
-      fullPage: true,
-      animations: 'disabled',
-    });
+    await page.getByRole('button', { name: /Log a glass/ }).click();
+    const snapshot = await page.evaluate(() => window.screenwell.snapshot());
+    expect(snapshot.events.filter((e) => e.type === 'water')).toHaveLength(1);
+    expect(snapshot.study?.steps[snapshot.study.index].kind).toBe('study');
     expect((await page.evaluate(() => window.screenwell.snapshot())).privacy.cameraOn).toBe(false);
     await page.getByRole('button', { name: 'Pause session', exact: true }).click();
     await app.evaluate(() => {
@@ -727,6 +729,159 @@ test('animated session popup fits the desktop, remains dismissible and does not 
     expect((await page.evaluate(() => window.screenwell.snapshot())).study?.steps[1].kind).toBe(
       'rest',
     );
+  } finally {
+    await app.close();
+  }
+});
+
+test('Windows setup remembers hydration, navigation and tones without starting a timer', async () => {
+  const { app, page, dir } = await launch();
+  const btn = (name: string) => page.getByRole('button', { name, exact: true });
+  try {
+    await expect
+      .poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle()))
+      .toBe('ScreenWell');
+    await btn('Collapse sidebar').click();
+    await expect(page.locator('.sidebar')).toHaveCSS('width', '76px');
+    await btn('Features').click();
+    await expect(page.locator('.feature-catalog')).toBeVisible();
+    await btn('Back').click();
+    await expect(page.locator('.session-planner')).toBeVisible();
+    await btn('Expand sidebar').click();
+    await btn('Settings').click();
+    const tones = page.getByRole('combobox', { name: 'Reminder tone' });
+    await expect(tones.locator('option')).toHaveCount(10);
+    await tones.selectOption('morning');
+    await btn('Preview chime').click();
+    await expect(page.getByText('Playing the reminder chime.')).toBeVisible();
+    await btn('Save preferences').click();
+    await btn('Study session').click();
+    await expect(page.getByLabel('Daily goal (glasses)')).toHaveCount(0);
+    await btn('Hydration').click();
+    await page.getByLabel('Daily goal (glasses)').fill('9');
+    await page.getByLabel('Volume unit').selectOption('L');
+    await page.getByLabel('Glass size').fill('0.3');
+    await page.getByLabel('Session goal (glasses)').fill('3');
+    await page.getByRole('checkbox', { name: 'Water reminders for new sessions' }).uncheck();
+    await btn('Save water rhythm').click();
+    await expect(page.getByText('Your water rhythm is saved.')).toBeVisible();
+    await btn('Study session').click();
+    await btn('Custom').click();
+    await page.getByLabel('Custom study hours').selectOption('2');
+    await page.getByLabel('Custom study minutes').selectOption('30');
+    await expect(page.getByText('150 min total')).toBeVisible();
+    await page.screenshot({ path: 'tmp/v350/planner.png', fullPage: true });
+    await btn('Start session').click();
+    await expect(btn('Pause session')).toBeVisible();
+    await page.evaluate(() => window.screenwell.studyAction({ type: 'end' }));
+  } finally {
+    await app.close();
+  }
+  const restarted = await electron.launch({
+    executablePath: require('electron') as string,
+    args: ['.', '--test'],
+    env: { ...process.env, SCREENWELL_DATA_DIR: dir },
+  });
+  try {
+    const win = await restarted.firstWindow();
+    await win.getByRole('button', { name: 'Study session', exact: true }).click();
+    const s = await win.evaluate(() => window.screenwell.snapshot());
+    expect(s.settings).toMatchObject({
+      waterGoal: 9,
+      glassMl: 300,
+      studyWater: false,
+      chime: 'morning',
+    });
+    await win.getByRole('button', { name: 'Plan another session' }).click();
+    expect(s.settings).toMatchObject({ waterUnit: 'L', sessionGlasses: 3 });
+    expect(s.study?.config.studyMinutes).toBe(150);
+    await expect(win.getByRole('checkbox', { name: 'Remind me to drink water' })).toHaveCount(0);
+  } finally {
+    await restarted.close();
+  }
+});
+test('Windows break plays two local tracks and stops when the break ends', async () => {
+  const { app, page, dir } = await launch((s) => {
+    s.config.exerciseEveryMinutes = 0;
+    s.config.water = false;
+  });
+  try {
+    const library = path.join(dir, 'ScreenWell Songs');
+    await mkdir(library, { recursive: true });
+    await copyFile('assets/public/wood.wav', path.join(library, 'A #1.wav'));
+    await copyFile('assets/public/clear.wav', path.join(library, 'B two.wav'));
+    await page.getByRole('button', { name: 'Resume study session' }).click();
+    const menu = page.getByRole('group', { name: 'Choose a break activity' });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('button', { name: 'Exercise' })).toHaveCount(0);
+    await page.getByRole('spinbutton', { name: 'Break duration' }).fill('60');
+    await menu.getByRole('button', { name: 'Play music' }).click();
+    await page.getByLabel('Second song').selectOption('B two.wav');
+    const audio = page.locator('.music-library audio');
+    await page.getByRole('button', { name: 'Play both songs' }).click();
+    await expect
+      .poll(() =>
+        audio.evaluate((el: HTMLAudioElement) => !el.paused && el.src.includes('A%20%231')),
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        audio.evaluate((el: HTMLAudioElement) => !el.paused && el.src.includes('B%20two')),
+      )
+      .toBe(true);
+    expect((await page.evaluate(() => window.screenwell.snapshot())).study?.steps[1].seconds).toBe(
+      60,
+    );
+    await page.evaluate(() => window.screenwell.studyAction({ type: 'skip' }));
+    await expect(audio).toHaveCount(0);
+  } finally {
+    await app.close();
+  }
+});
+test('Windows walking break ends with a chime even without water reminders', async () => {
+  const { app, page } = await launch((s) => {
+    s.config.water = false;
+  });
+  try {
+    await page.evaluate(() => {
+      const events: string[] = [];
+      window.screenwell.onReminderChime((t) => events.push(t));
+      Object.assign(window, { chimes: events });
+    });
+    await page.getByRole('button', { name: 'Resume study session' }).click();
+    await page.getByRole('button', { name: 'Take a walk' }).click();
+    await app.evaluate(() => {
+      const before = Date.now;
+      Date.now = () => before() + 31000;
+    });
+    await expect
+      .poll(() => page.evaluate(() => Reflect.get(window, 'chimes')))
+      .toEqual(['soft', 'soft']);
+    const s = await page.evaluate(() => window.screenwell.snapshot());
+    expect(s.study?.index).toBe(2);
+    expect(s.engine.pending).toBeNull();
+  } finally {
+    await app.close();
+  }
+});
+test('Windows offline Panchatantra story plays with recorded narration', async () => {
+  const { app, page } = await launch();
+  try {
+    await page.getByRole('button', { name: 'Stories', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Category' }).selectOption('panchatantra');
+    await expect(
+      page.getByRole('combobox', { name: 'Story', exact: true }).locator('option'),
+    ).toHaveCount(21);
+    await page.getByRole('button', { name: 'Play a random story' }).click();
+    await expect
+      .poll(() =>
+        page
+          .locator('.break-stories audio')
+          .evaluate(
+            (a: HTMLAudioElement) => !a.paused && a.currentTime > 0 && a.src.includes('tale-'),
+          ),
+      )
+      .toBe(true);
   } finally {
     await app.close();
   }

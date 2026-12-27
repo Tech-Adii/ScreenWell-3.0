@@ -40,7 +40,9 @@ test('desk checklist, command navigation, breathing, isolation and keyboard acce
     await item.click();
     await expect(item).toBeChecked();
     await page.reload();
-    await expect(page.getByRole('button', { name: /Desk checklist/ })).toContainText('1 of 1 ready');
+    await expect(page.getByRole('button', { name: /Desk checklist/ })).toContainText(
+      '1 of 1 ready',
+    );
     await page.getByRole('button', { name: /Desk checklist/ }).click();
     await expect(item).toBeChecked();
     await page.keyboard.press('Control+k');
@@ -82,14 +84,7 @@ test('desk checklist, command navigation, breathing, isolation and keyboard acce
       ),
     ).toHaveLength(0);
     await page.getByRole('button', { name: 'Desk setup', exact: true }).click();
-    await page.evaluate(() => window.screenwell.demo(true));
-    await expect(item).toHaveCount(0);
-    await page.getByRole('textbox', { name: 'New desk item' }).fill('A demo-only item');
-    await page.getByRole('button', { name: 'Add item', exact: true }).click();
-    await expect(page.getByRole('checkbox', { name: 'A demo-only item' })).toBeVisible();
-    await page.evaluate(() => window.screenwell.demo(false));
     await expect(item).toBeChecked();
-    await expect(page.getByRole('checkbox', { name: 'A demo-only item' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Switch theme' }).click();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({

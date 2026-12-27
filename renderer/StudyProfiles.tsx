@@ -72,18 +72,18 @@ export default function StudyProfiles({
     <section className="card study-profiles" aria-labelledby="study-profiles-heading">
       <div className="study-profiles-heading">
         <div>
-          <h2 id="study-profiles-heading">Study Profiles</h2>
-          <p>Load a plan, adjust it, or save your own for next time.</p>
+          <h2 id="study-profiles-heading">Study profiles</h2>
+          <p>Choose a starting point or save your own schedule.</p>
         </div>
         <button
           ref={saveButton}
           type="button"
-          className="secondary"
+          className="primary"
           disabled={disabled || pending || invalid || atLimit}
           aria-expanded={editing}
           onClick={() => (editing ? closeForm() : setEditing(true))}
         >
-          <BookmarkPlus size={16} /> Save current plan
+          <BookmarkPlus size={16} /> {editing ? 'Close' : 'Name & save plan'}
         </button>
       </div>
       <div className="study-profile-options" role="group" aria-label="Ready-made study profiles">
@@ -128,6 +128,10 @@ export default function StudyProfiles({
               >
                 {selected === preset.id && <Check size={14} aria-hidden="true" />}
                 <span>{preset.name}</span>
+                <small aria-hidden="true">
+                  {Math.floor(preset.config.studyMinutes / 60)}h {preset.config.studyMinutes % 60}m
+                  · {preset.config.blockMinutes} min blocks
+                </small>
               </button>
               {removing === preset.id ? (
                 <>
@@ -175,7 +179,7 @@ export default function StudyProfiles({
           }}
         >
           <label>
-            Profile name
+            Plan name
             <input
               ref={input}
               maxLength={40}
@@ -189,7 +193,7 @@ export default function StudyProfiles({
             className="primary"
             disabled={disabled || pending || invalid || atLimit || duplicate || !trimmed}
           >
-            Save profile
+            Save plan
           </button>
           <button type="button" className="text-button" onClick={closeForm} disabled={pending}>
             Cancel

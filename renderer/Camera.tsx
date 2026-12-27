@@ -11,7 +11,7 @@ import {
 import { Settings, Snapshot } from '../shared/types';
 import { VisionController } from './useVision';
 import { Toggle } from './components';
-import { BlinkPreferences } from './BlinkPreferences';
+
 import ScreenDistance, { VisionModelPicker, qualityLabels } from './ScreenDistance';
 import { poseModels } from '../vision/models';
 import { visionConfig as visionCfg } from '../vision/config';
@@ -329,7 +329,6 @@ export default function Camera({
           </p>
         </div>
         <div className="form-row">
-          <BlinkPreferences draft={s} onChange={set} />
           <label>
             Score below 80 must persist for (seconds)
             <input
@@ -362,8 +361,7 @@ export default function Camera({
           onClick={() =>
             void save({
               ...data.settings,
-              lowBlinkRate: s.lowBlinkRate,
-              lowBlinkEnabled: s.lowBlinkEnabled,
+
               postureHoldSeconds: s.postureHoldSeconds,
               cooldownMinutes: s.cooldownMinutes,
               distanceHoldSeconds: s.distanceHoldSeconds,

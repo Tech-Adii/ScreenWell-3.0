@@ -418,5 +418,1685 @@
       "file": "kn/matsya-fish.ogg",
       "seconds": 122
     }
+  },
+  "tale-20": {
+    "en": {
+      "file": "new/tale-20-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-20-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-20-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-21": {
+    "en": {
+      "file": "new/tale-21-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-21-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-21-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-22": {
+    "en": {
+      "file": "new/tale-22-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-22-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-22-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-23": {
+    "en": {
+      "file": "new/tale-23-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-23-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-23-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-24": {
+    "en": {
+      "file": "new/tale-24-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-24-hi.ogg",
+      "seconds": 17
+    },
+    "kn": {
+      "file": "new/tale-24-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-25": {
+    "en": {
+      "file": "new/tale-25-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-25-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-25-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-26": {
+    "en": {
+      "file": "new/tale-26-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-26-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-26-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-27": {
+    "en": {
+      "file": "new/tale-27-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-27-hi.ogg",
+      "seconds": 17
+    },
+    "kn": {
+      "file": "new/tale-27-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-28": {
+    "en": {
+      "file": "new/tale-28-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-28-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-28-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-29": {
+    "en": {
+      "file": "new/tale-29-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-29-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-29-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-30": {
+    "en": {
+      "file": "new/tale-30-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-30-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-30-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-31": {
+    "en": {
+      "file": "new/tale-31-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-31-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-31-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-32": {
+    "en": {
+      "file": "new/tale-32-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-32-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-32-kn.ogg",
+      "seconds": 28
+    }
+  },
+  "tale-33": {
+    "en": {
+      "file": "new/tale-33-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-33-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-33-kn.ogg",
+      "seconds": 28
+    }
+  },
+  "tale-34": {
+    "en": {
+      "file": "new/tale-34-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-34-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-34-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-35": {
+    "en": {
+      "file": "new/tale-35-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-35-hi.ogg",
+      "seconds": 18
+    },
+    "kn": {
+      "file": "new/tale-35-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-36": {
+    "en": {
+      "file": "new/tale-36-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-36-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-36-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-37": {
+    "en": {
+      "file": "new/tale-37-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-37-hi.ogg",
+      "seconds": 24
+    },
+    "kn": {
+      "file": "new/tale-37-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-38": {
+    "en": {
+      "file": "new/tale-38-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-38-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-38-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-39": {
+    "en": {
+      "file": "new/tale-39-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-39-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-39-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-40": {
+    "en": {
+      "file": "new/tale-40-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-40-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-40-kn.ogg",
+      "seconds": 27
+    }
+  },
+  "tale-41": {
+    "en": {
+      "file": "new/tale-41-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-41-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-41-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-42": {
+    "en": {
+      "file": "new/tale-42-en.ogg",
+      "seconds": 14
+    },
+    "hi": {
+      "file": "new/tale-42-hi.ogg",
+      "seconds": 16
+    },
+    "kn": {
+      "file": "new/tale-42-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-43": {
+    "en": {
+      "file": "new/tale-43-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-43-hi.ogg",
+      "seconds": 18
+    },
+    "kn": {
+      "file": "new/tale-43-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-44": {
+    "en": {
+      "file": "new/tale-44-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-44-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-44-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-45": {
+    "en": {
+      "file": "new/tale-45-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-45-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-45-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-46": {
+    "en": {
+      "file": "new/tale-46-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-46-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-46-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-47": {
+    "en": {
+      "file": "new/tale-47-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-47-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-47-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-48": {
+    "en": {
+      "file": "new/tale-48-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-48-hi.ogg",
+      "seconds": 18
+    },
+    "kn": {
+      "file": "new/tale-48-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-49": {
+    "en": {
+      "file": "new/tale-49-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-49-hi.ogg",
+      "seconds": 17
+    },
+    "kn": {
+      "file": "new/tale-49-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-50": {
+    "en": {
+      "file": "new/tale-50-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-50-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-50-kn.ogg",
+      "seconds": 19
+    }
+  },
+  "tale-51": {
+    "en": {
+      "file": "new/tale-51-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-51-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-51-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-52": {
+    "en": {
+      "file": "new/tale-52-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-52-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-52-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-53": {
+    "en": {
+      "file": "new/tale-53-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-53-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-53-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-54": {
+    "en": {
+      "file": "new/tale-54-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-54-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-54-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-55": {
+    "en": {
+      "file": "new/tale-55-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-55-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-55-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-56": {
+    "en": {
+      "file": "new/tale-56-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-56-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-56-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-57": {
+    "en": {
+      "file": "new/tale-57-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-57-hi.ogg",
+      "seconds": 18
+    },
+    "kn": {
+      "file": "new/tale-57-kn.ogg",
+      "seconds": 19
+    }
+  },
+  "tale-58": {
+    "en": {
+      "file": "new/tale-58-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-58-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-58-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-59": {
+    "en": {
+      "file": "new/tale-59-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-59-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-59-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-60": {
+    "en": {
+      "file": "new/tale-60-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-60-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-60-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-61": {
+    "en": {
+      "file": "new/tale-61-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-61-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-61-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-62": {
+    "en": {
+      "file": "new/tale-62-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-62-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-62-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-63": {
+    "en": {
+      "file": "new/tale-63-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-63-hi.ogg",
+      "seconds": 24
+    },
+    "kn": {
+      "file": "new/tale-63-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-64": {
+    "en": {
+      "file": "new/tale-64-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-64-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-64-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-65": {
+    "en": {
+      "file": "new/tale-65-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-65-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-65-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-66": {
+    "en": {
+      "file": "new/tale-66-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-66-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-66-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-67": {
+    "en": {
+      "file": "new/tale-67-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-67-hi.ogg",
+      "seconds": 17
+    },
+    "kn": {
+      "file": "new/tale-67-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-68": {
+    "en": {
+      "file": "new/tale-68-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-68-hi.ogg",
+      "seconds": 18
+    },
+    "kn": {
+      "file": "new/tale-68-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-69": {
+    "en": {
+      "file": "new/tale-69-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-69-hi.ogg",
+      "seconds": 18
+    },
+    "kn": {
+      "file": "new/tale-69-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-70": {
+    "en": {
+      "file": "new/tale-70-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-70-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-70-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-71": {
+    "en": {
+      "file": "new/tale-71-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-71-hi.ogg",
+      "seconds": 18
+    },
+    "kn": {
+      "file": "new/tale-71-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-72": {
+    "en": {
+      "file": "new/tale-72-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-72-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-72-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-73": {
+    "en": {
+      "file": "new/tale-73-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-73-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-73-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-74": {
+    "en": {
+      "file": "new/tale-74-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-74-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-74-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-75": {
+    "en": {
+      "file": "new/tale-75-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-75-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-75-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-76": {
+    "en": {
+      "file": "new/tale-76-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-76-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-76-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-77": {
+    "en": {
+      "file": "new/tale-77-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-77-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-77-kn.ogg",
+      "seconds": 26
+    }
+  },
+  "tale-78": {
+    "en": {
+      "file": "new/tale-78-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-78-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-78-kn.ogg",
+      "seconds": 27
+    }
+  },
+  "tale-79": {
+    "en": {
+      "file": "new/tale-79-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-79-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-79-kn.ogg",
+      "seconds": 27
+    }
+  },
+  "tale-80": {
+    "en": {
+      "file": "new/tale-80-en.ogg",
+      "seconds": 19
+    },
+    "hi": {
+      "file": "new/tale-80-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-80-kn.ogg",
+      "seconds": 27
+    }
+  },
+  "tale-81": {
+    "en": {
+      "file": "new/tale-81-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-81-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-81-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-82": {
+    "en": {
+      "file": "new/tale-82-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-82-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-82-kn.ogg",
+      "seconds": 27
+    }
+  },
+  "tale-83": {
+    "en": {
+      "file": "new/tale-83-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-83-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-83-kn.ogg",
+      "seconds": 26
+    }
+  },
+  "tale-84": {
+    "en": {
+      "file": "new/tale-84-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-84-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-84-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-85": {
+    "en": {
+      "file": "new/tale-85-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-85-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-85-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-86": {
+    "en": {
+      "file": "new/tale-86-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-86-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-86-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-87": {
+    "en": {
+      "file": "new/tale-87-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-87-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-87-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-88": {
+    "en": {
+      "file": "new/tale-88-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-88-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-88-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-89": {
+    "en": {
+      "file": "new/tale-89-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-89-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-89-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-90": {
+    "en": {
+      "file": "new/tale-90-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-90-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-90-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-91": {
+    "en": {
+      "file": "new/tale-91-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-91-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-91-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-92": {
+    "en": {
+      "file": "new/tale-92-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-92-hi.ogg",
+      "seconds": 18
+    },
+    "kn": {
+      "file": "new/tale-92-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-93": {
+    "en": {
+      "file": "new/tale-93-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-93-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-93-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-94": {
+    "en": {
+      "file": "new/tale-94-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-94-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-94-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-95": {
+    "en": {
+      "file": "new/tale-95-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-95-hi.ogg",
+      "seconds": 25
+    },
+    "kn": {
+      "file": "new/tale-95-kn.ogg",
+      "seconds": 28
+    }
+  },
+  "tale-96": {
+    "en": {
+      "file": "new/tale-96-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-96-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-96-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-97": {
+    "en": {
+      "file": "new/tale-97-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-97-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-97-kn.ogg",
+      "seconds": 26
+    }
+  },
+  "tale-98": {
+    "en": {
+      "file": "new/tale-98-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-98-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-98-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-99": {
+    "en": {
+      "file": "new/tale-99-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-99-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-99-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-100": {
+    "en": {
+      "file": "new/tale-100-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-100-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-100-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-101": {
+    "en": {
+      "file": "new/tale-101-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-101-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-101-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-102": {
+    "en": {
+      "file": "new/tale-102-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-102-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-102-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-103": {
+    "en": {
+      "file": "new/tale-103-en.ogg",
+      "seconds": 19
+    },
+    "hi": {
+      "file": "new/tale-103-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-103-kn.ogg",
+      "seconds": 26
+    }
+  },
+  "tale-104": {
+    "en": {
+      "file": "new/tale-104-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-104-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-104-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-105": {
+    "en": {
+      "file": "new/tale-105-en.ogg",
+      "seconds": 19
+    },
+    "hi": {
+      "file": "new/tale-105-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-105-kn.ogg",
+      "seconds": 27
+    }
+  },
+  "tale-106": {
+    "en": {
+      "file": "new/tale-106-en.ogg",
+      "seconds": 20
+    },
+    "hi": {
+      "file": "new/tale-106-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-106-kn.ogg",
+      "seconds": 27
+    }
+  },
+  "tale-107": {
+    "en": {
+      "file": "new/tale-107-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-107-hi.ogg",
+      "seconds": 18
+    },
+    "kn": {
+      "file": "new/tale-107-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-108": {
+    "en": {
+      "file": "new/tale-108-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-108-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-108-kn.ogg",
+      "seconds": 26
+    }
+  },
+  "tale-109": {
+    "en": {
+      "file": "new/tale-109-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-109-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-109-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-110": {
+    "en": {
+      "file": "new/tale-110-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-110-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-110-kn.ogg",
+      "seconds": 29
+    }
+  },
+  "tale-111": {
+    "en": {
+      "file": "new/tale-111-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-111-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-111-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-112": {
+    "en": {
+      "file": "new/tale-112-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-112-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-112-kn.ogg",
+      "seconds": 26
+    }
+  },
+  "tale-113": {
+    "en": {
+      "file": "new/tale-113-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-113-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-113-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-114": {
+    "en": {
+      "file": "new/tale-114-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-114-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-114-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-115": {
+    "en": {
+      "file": "new/tale-115-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-115-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-115-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-116": {
+    "en": {
+      "file": "new/tale-116-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-116-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-116-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-117": {
+    "en": {
+      "file": "new/tale-117-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-117-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-117-kn.ogg",
+      "seconds": 28
+    }
+  },
+  "tale-118": {
+    "en": {
+      "file": "new/tale-118-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-118-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-118-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-119": {
+    "en": {
+      "file": "new/tale-119-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-119-hi.ogg",
+      "seconds": 24
+    },
+    "kn": {
+      "file": "new/tale-119-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-120": {
+    "en": {
+      "file": "new/tale-120-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-120-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-120-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-121": {
+    "en": {
+      "file": "new/tale-121-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-121-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-121-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-122": {
+    "en": {
+      "file": "new/tale-122-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-122-hi.ogg",
+      "seconds": 19
+    },
+    "kn": {
+      "file": "new/tale-122-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-123": {
+    "en": {
+      "file": "new/tale-123-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-123-hi.ogg",
+      "seconds": 17
+    },
+    "kn": {
+      "file": "new/tale-123-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-124": {
+    "en": {
+      "file": "new/tale-124-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-124-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-124-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-125": {
+    "en": {
+      "file": "new/tale-125-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-125-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-125-kn.ogg",
+      "seconds": 26
+    }
+  },
+  "tale-126": {
+    "en": {
+      "file": "new/tale-126-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-126-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-126-kn.ogg",
+      "seconds": 26
+    }
+  },
+  "tale-127": {
+    "en": {
+      "file": "new/tale-127-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-127-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-127-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-128": {
+    "en": {
+      "file": "new/tale-128-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-128-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-128-kn.ogg",
+      "seconds": 27
+    }
+  },
+  "tale-129": {
+    "en": {
+      "file": "new/tale-129-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-129-hi.ogg",
+      "seconds": 23
+    },
+    "kn": {
+      "file": "new/tale-129-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-130": {
+    "en": {
+      "file": "new/tale-130-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-130-hi.ogg",
+      "seconds": 17
+    },
+    "kn": {
+      "file": "new/tale-130-kn.ogg",
+      "seconds": 22
+    }
+  },
+  "tale-131": {
+    "en": {
+      "file": "new/tale-131-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-131-hi.ogg",
+      "seconds": 17
+    },
+    "kn": {
+      "file": "new/tale-131-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-132": {
+    "en": {
+      "file": "new/tale-132-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-132-hi.ogg",
+      "seconds": 18
+    },
+    "kn": {
+      "file": "new/tale-132-kn.ogg",
+      "seconds": 20
+    }
+  },
+  "tale-133": {
+    "en": {
+      "file": "new/tale-133-en.ogg",
+      "seconds": 16
+    },
+    "hi": {
+      "file": "new/tale-133-hi.ogg",
+      "seconds": 21
+    },
+    "kn": {
+      "file": "new/tale-133-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-134": {
+    "en": {
+      "file": "new/tale-134-en.ogg",
+      "seconds": 15
+    },
+    "hi": {
+      "file": "new/tale-134-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-134-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-135": {
+    "en": {
+      "file": "new/tale-135-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-135-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-135-kn.ogg",
+      "seconds": 23
+    }
+  },
+  "tale-136": {
+    "en": {
+      "file": "new/tale-136-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-136-hi.ogg",
+      "seconds": 20
+    },
+    "kn": {
+      "file": "new/tale-136-kn.ogg",
+      "seconds": 25
+    }
+  },
+  "tale-137": {
+    "en": {
+      "file": "new/tale-137-en.ogg",
+      "seconds": 17
+    },
+    "hi": {
+      "file": "new/tale-137-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-137-kn.ogg",
+      "seconds": 21
+    }
+  },
+  "tale-138": {
+    "en": {
+      "file": "new/tale-138-en.ogg",
+      "seconds": 18
+    },
+    "hi": {
+      "file": "new/tale-138-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-138-kn.ogg",
+      "seconds": 24
+    }
+  },
+  "tale-139": {
+    "en": {
+      "file": "new/tale-139-en.ogg",
+      "seconds": 19
+    },
+    "hi": {
+      "file": "new/tale-139-hi.ogg",
+      "seconds": 22
+    },
+    "kn": {
+      "file": "new/tale-139-kn.ogg",
+      "seconds": 24
+    }
   }
 }

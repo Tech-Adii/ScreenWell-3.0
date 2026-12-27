@@ -44,7 +44,7 @@ const features = [
     'Track your block in the background. With camera permission, pause when you leave and resume on return. Review time away during scheduled rests.',
   ],
   [
-    'Camera',
+    'Study session',
     Eye,
     'Blink tracking',
     'Calibrate your eyes, view a rolling one-minute count and set your own reminder level.',
@@ -71,13 +71,25 @@ const features = [
     'Stories',
     Headphones,
     'Offline stories',
-    'Listen in English, Hindi or Kannada from the library or during a supported study break.',
+    'Choose from 150 offline stories, each narrated in English, Hindi and Kannada.',
+  ],
+  [
+    'Music',
+    Headphones,
+    'Local music',
+    'Add tracks to ScreenWell Songs and play one or two during a break.',
+  ],
+  [
+    'Study session',
+    CalendarClock,
+    'Break menu',
+    'Choose your break duration and rest your eyes, exercise, walk, listen to a story or play music.',
   ],
   [
     'Hydration',
     Droplets,
     'Water reminders',
-    'Set your goal, log drinks and review daily progress.',
+    'Set a daily goal and glass size, save your reminder preference and log drinks after breaks.',
   ],
   [
     'Desk setup',
@@ -95,13 +107,13 @@ const features = [
     'Settings',
     Palette,
     'Reminders & accessibility',
-    'Preview reminder sounds, choose offline voice guidance and adjust colours, text size, contrast and motion. Snooze, dismiss or mute reminders for the day.',
+    'Preview ten reminder sounds, choose offline voice guidance and adjust colours, text size, contrast and motion. Snooze, dismiss or mute reminders for the day.',
   ],
   [
     'Settings',
     FlaskConical,
-    'Mentor demo & tutorial',
-    'Explore 12 days of sample activity separately from your history, preview alerts or replay the study guide.',
+    'Study tutorial',
+    'Replay the guide to setting up your timer, breaks and optional camera checks.',
   ],
   ['Profile', UserRound, 'Personal profile', 'Edit your profile and photo or delete local data.'],
   [
@@ -161,7 +173,7 @@ function ProjectCredits() {
   );
 }
 export default function Privacy({ data }: { data: Snapshot }) {
-  const [tab, setTab] = useState<'privacy' | 'purpose' | 'demo'>('privacy'),
+  const [tab, setTab] = useState<'privacy' | 'purpose'>('privacy'),
     [feedback, setFeedback] = useState(''),
     [status, setStatus] = useState('');
   return (
@@ -176,7 +188,6 @@ export default function Privacy({ data }: { data: Snapshot }) {
           [
             ['privacy', 'Your privacy', ShieldCheck],
             ['purpose', 'All features', BookOpen],
-            ['demo', 'Mentor demo', FlaskConical],
           ] as const
         ).map(([id, title, Icon]) => (
           <button
@@ -190,7 +201,7 @@ export default function Privacy({ data }: { data: Snapshot }) {
           </button>
         ))}
       </div>
-      {tab !== 'demo' && <ProjectCredits />}
+      <ProjectCredits />
       {tab === 'privacy' ? (
         <>
           <section className="privacy-hero">
@@ -239,11 +250,7 @@ export default function Privacy({ data }: { data: Snapshot }) {
           </div>
           <section className="card space-top">
             <h2>Where your data lives</h2>
-            <code className="data-path">
-              {data.demo
-                ? 'Demo uses an in-memory database. Your real database is untouched.'
-                : data.privacy.dataPath}
-            </code>
+            <code className="data-path">{data.privacy.dataPath}</code>
             <p className="muted small-print">
               Export reports from Your progress. Delete your profile, history, calibration, and
               feedback from Profile → Delete all my data. Exported files remain wherever you saved
@@ -267,43 +274,8 @@ export default function Privacy({ data }: { data: Snapshot }) {
             </div>
           </section>
         </>
-      ) : tab === 'purpose' ? (
-        <FeatureGrid />
       ) : (
-        <section className="card demo-card">
-          <FlaskConical size={35} />
-          <h2>Tell the story in three minutes.</h2>
-          <p>
-            Demo mode shows clearly labelled sample activity and shortened reminder timing. It uses
-            a separate in-memory database. Your real profile and history return when you leave.
-          </p>
-          <button className="primary" onClick={() => void window.screenwell.demo(!data.demo)}>
-            {data.demo ? 'Leave demo mode' : 'Enter labelled demo mode'}
-            <ArrowRight size={17} />
-          </button>
-          {data.demo && (
-            <div className="demo-actions">
-              <button
-                className="secondary"
-                onClick={() => void window.screenwell.demoReminder('break')}
-              >
-                Preview a break reminder
-              </button>
-              <button
-                className="secondary"
-                onClick={() => void window.screenwell.demoReminder('water')}
-              >
-                Preview a water reminder
-              </button>
-            </div>
-          )}
-          <ol>
-            <li>Show the dashboard and explain the research.</li>
-            <li>Preview a reminder. Use Snooze to delay it.</li>
-            <li>Log water, open a short exercise, and show the progress charts.</li>
-            <li>Show privacy and export a sample report. Camera use is optional.</li>
-          </ol>
-        </section>
+        <FeatureGrid />
       )}
       <section className="card feedback-card space-top">
         <MessageSquare size={25} />

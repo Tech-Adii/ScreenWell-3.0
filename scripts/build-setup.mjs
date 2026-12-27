@@ -86,8 +86,7 @@ Name "ScreenWell"
 OutFile "${nsis(buildOutput)}"
 InstallDir "$LOCALAPPDATA\\Programs\\ScreenWell"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
-SetCompressorDictSize 32
+SetCompressor zlib
 SetDatablockOptimize on
 VIProductVersion "${version}.0"
 VIAddVersionKey /LANG=1033 "ProductName" "ScreenWell"

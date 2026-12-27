@@ -5,12 +5,10 @@ import { Settings } from '../shared/types';
 import { ProfilePhoto } from './ProfilePhoto';
 import { Toggle } from './components';
 export default function Profile({
-  demo,
   settings,
   save,
   remove,
 }: {
-  demo: boolean;
   settings: Settings;
   save: (s: Settings) => Promise<void>;
   remove: () => void;
@@ -36,7 +34,7 @@ export default function Profile({
         glasses: s.glasses,
         device: s.device,
         style: s.style,
-        interval: s.interval,
+
         quietStart: s.quietStart,
         quietEnd: s.quietEnd,
         quietEnabled: s.quietEnabled,
@@ -127,32 +125,7 @@ export default function Profile({
           </button>
         ))}
       </div>
-      <div className="form-row">
-        <label>
-          Break interval
-          <select
-            value={[25, 45, 90].includes(s.interval) ? String(s.interval) : 'custom'}
-            onChange={(e) => {
-              update('interval', e.target.value === 'custom' ? 30 : Number(e.target.value));
-            }}
-          >
-            <option value="25">20–30 minutes (25)</option>
-            <option value="45">45–60 minutes (45)</option>
-            <option value="90">90 minutes</option>
-            <option value="custom">My own timing</option>
-          </select>
-        </label>
-        <label>
-          Minutes
-          <input
-            type="number"
-            min={1}
-            max={240}
-            value={s.interval}
-            onChange={(e) => update('interval', Number(e.target.value))}
-          />
-        </label>
-      </div>
+      <p className="muted">Set study blocks and break duration when you start a study session.</p>
       <Toggle
         checked={s.quietEnabled}
         onChange={(v) => update('quietEnabled', v)}
@@ -234,15 +207,14 @@ export default function Profile({
           <Check size={17} />
         </button>
       </section>
-      {!demo && (
-        <section className="card danger-zone">
-          <h2>Your data, your choice</h2>
-          <p>Delete your profile, history, feedback, and calibration from this computer.</p>
-          <button className="danger-button" onClick={remove}>
-            Delete all my data
-          </button>
-        </section>
-      )}
+
+      <section className="card danger-zone">
+        <h2>Your data, your choice</h2>
+        <p>Delete your profile, history, feedback, and calibration from this computer.</p>
+        <button className="danger-button" onClick={remove}>
+          Delete all my data
+        </button>
+      </section>
     </div>
   );
 }

@@ -6,6 +6,8 @@ const api: ScreenWellAPI = {
     process.platform === 'darwin' || process.platform === 'win32' || process.platform === 'linux'
       ? process.platform
       : 'other',
+  songs: (open) => invoke('songs', open),
+
   snapshot: () => invoke('snapshot'),
   speak: (text) => invoke('speak', text),
   onSpeak: (cb) => {
@@ -28,7 +30,7 @@ const api: ScreenWellAPI = {
   calibration: (update) => invoke('calibration', update),
   settings: (s) => invoke('settings', s),
   focus: (m) => invoke('focus', m),
-  reminder: (a, expectedId) => invoke('reminder', a, expectedId),
+  reminder: (a, expectedId, seconds) => invoke('reminder', a, expectedId, seconds),
   water: (glasses) => invoke('water', glasses),
   undoWater: (id) => invoke('undo-water', id),
   event: (t, v, d) => invoke('event', t, v, d),
@@ -37,11 +39,9 @@ const api: ScreenWellAPI = {
   export: (f, d) => invoke('export', f, d),
   deleteData: () => invoke('delete-data'),
   feedback: (t) => invoke('feedback', t),
-  demo: (on) => invoke('demo', on),
   suggest: (a) => invoke('suggest', a),
   activity: () => ipcRenderer.send('activity'),
   openMain: () => invoke('open-main'),
-  demoReminder: (t) => invoke('demo-reminder', t),
   onChange: (cb) => {
     const listener = (_e: Electron.IpcRendererEvent, s: Snapshot) => cb(s);
     ipcRenderer.on('changed', listener);

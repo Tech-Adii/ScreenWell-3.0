@@ -21,6 +21,6 @@ Source: the supplied ScreenWell project survey, N = 91. Percentages are user-sup
 | Webcam comfort 2.79/5; 39.6% rate 1–2              | Privacy and camera-free parity             | Off by default and every launch; explicit consent; no recordings; complete timer fallback |
 | Daily report interest: 30.8%                       | Reflect without guilt                      | Real charts, accessible table, local PDF/CSV, transparent score, badges                   |
 | Desk setup interest: 16.5%                         | Optional lower-priority guide              | Illustrated, checkable five-step guide and relative distance cue                          |
-| Design thinking: Prototype and Test                | Explain design and collect feedback        | In-app “Why this feature?”, isolated mentor demo, local feedback                          |
+| Design thinking: Prototype and Test                | Explain design and collect feedback        | In-app “Why this feature?”, guided study tutorial, local feedback                          |
 
-Inclusion and safety are product constraints: larger text, high contrast, reduced motion, keyboard access, screen-reader labels, explicit missing values, optional camera, and non-medical language. The habit score, badges, and demo are project enhancements, not direct survey findings.
+Inclusion and safety are product constraints: larger text, high contrast, reduced motion, keyboard access, screen-reader labels, explicit missing values, optional camera, and non-medical language. The team added the habit score and badges during development.

@@ -24,8 +24,7 @@ async function launch(session: 'rest' | 'exercise' | null = null) {
       'routing',
       Date.now(),
     );
-    study.index =
-      session === 'rest' ? 0 : study.steps.findIndex((step) => step.kind === 'exercise') - 1;
+    study.index = 0;
     study.remainingMs = 1000;
     study.status = 'paused';
     study.deadline = null;
@@ -44,8 +43,7 @@ async function launch(session: 'rest' | 'exercise' | null = null) {
 test('foreground eye reminder opens Eye Rest and starts an animated routine; stretch popup restores and starts stretches', async () => {
   const { app, page } = await launch();
   try {
-    await page.evaluate(() => window.screenwell.demo(true));
-    await page.evaluate(() => window.screenwell.demoReminder('eyes'));
+    await app.evaluate(({ app }) => app.emit('test-notification', 'eyes'));
     await page.getByRole('button', { name: 'Start eye exercises', exact: true }).click();
     const player = page.getByRole('dialog', { name: 'Guided exercise' });
     await expect(
@@ -77,7 +75,7 @@ test('foreground eye reminder opens Eye Rest and starts an animated routine; str
       fullPage: true,
     });
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize());
-    await page.evaluate(() => window.screenwell.demoReminder('stretch'));
+    await app.evaluate(({ app }) => app.emit('test-notification', 'stretch'));
     await expect.poll(() => app.windows().some((w) => w.url().endsWith('#reminder'))).toBe(true);
     const popup = app.windows().find((w) => w.url().endsWith('#reminder'))!;
     const startStretch = popup.getByRole('button', { name: 'Do it now', exact: true });
@@ -106,14 +104,14 @@ test('foreground eye reminder opens Eye Rest and starts an animated routine; str
   }
 });
 for (const phase of ['rest', 'exercise'] as const) {
-  test(`accepting session ${phase} reminder pauses the plan and starts the correct guide`, async () => {
+  test(`accepting session ${phase} reminder keeps the timer running and starts the correct guide`, async () => {
     const { app, page } = await launch(phase);
     try {
       await page.getByRole('button', { name: 'Open study session', exact: true }).click();
       await page.getByRole('button', { name: 'Resume study session', exact: true }).click();
       await page
         .getByRole('button', {
-          name: phase === 'rest' ? 'Start eye exercises' : 'Do it now',
+          name: phase === 'rest' ? 'Rest my eyes' : 'Exercise',
           exact: true,
         })
         .click();
@@ -125,7 +123,7 @@ for (const phase of ['rest', 'exercise'] as const) {
         }),
       ).toBeVisible();
       const paused = await page.evaluate(() => window.screenwell.snapshot());
-      expect(paused.study?.status).toBe('paused');
+      expect(paused.study?.status).toBe('running');
       expect(paused.privacy.cameraOn).toBe(false);
       await player.getByRole('button', { name: 'Close exercise', exact: true }).click();
     } finally {

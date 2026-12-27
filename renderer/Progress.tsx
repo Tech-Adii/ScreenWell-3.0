@@ -25,7 +25,7 @@ import {
 import { CardHeading, Empty } from './components';
 import { useSystemReducedMotion } from './useAppearance';
 function Progress({ data }: { data: Snapshot }) {
-  const [days, setDays] = useState(data.demo ? 12 : 7),
+  const [days, setDays] = useState(7),
     [status, setStatus] = useState(''),
     [exporting, setExporting] = useState(false);
   const systemReduced = useSystemReducedMotion();
@@ -87,7 +87,7 @@ function Progress({ data }: { data: Snapshot }) {
           >
             <option value={1}>Today</option>
             <option value={7}>Last 7 days</option>
-            {data.demo && <option value={12}>Last 12 days</option>}
+
             <option value={30}>Last 30 days</option>
           </select>
           <button

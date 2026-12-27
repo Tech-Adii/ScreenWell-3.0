@@ -1,5 +1,26 @@
 # ScreenWell changelog
 
+## 3.5.1 — Study timing
+
+- Select a block length from 10 to 90 minutes.
+- Type a break duration in seconds, minutes or hours in the planner or the break reminder.
+
+## 3.5.0 — Windows planner and offline library
+
+- Choose custom study hours and minutes in a roomier planner, then name and save a reusable plan.
+- Open Hydration to set glass size in millilitres or litres, daily and optional session goals, and reminders for new sessions.
+- Browse 150 stories in English, Hindi and Kannada. Categories overlap. The new short readings use machine translation and synthesized narration.
+- Search story titles, play directly from the collection, or shuffle two tracks from your own music folder.
+
+## 3.4.0 — Windows study and break update
+
+- Start a session explicitly. Choose study blocks and breaks without a separate exercise timer.
+- At a break, adjust the duration and choose eye rest, a walk, optional exercise, music or a story. The end chime respects sound settings and quiet hours.
+- Play one or two songs from Music → ScreenWell Songs or listen to 120 offline stories.
+- Set low-blink reminders in the planner. Remember water reminders and track glasses against a personal goal.
+- Choose among ten reminder tones, collapse the sidebar and return to the previous page with Back.
+- Removed Mentor Demo and the sample activity controls. The study tutorial remains available in Settings.
+
 ## 3.3.0 — Study timer, posture and reminder updates
 
 - Plan study time, breaks, water reminders and optional camera checks on one page. Review the schedule before starting.

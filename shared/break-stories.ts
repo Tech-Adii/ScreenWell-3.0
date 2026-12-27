@@ -3,7 +3,13 @@ import type { StudySession } from './types';
 
 export const storyBreakSeconds = 180;
 export const stretchBreakSeconds = 120;
-export const studyBreakChoices = ['step-away', 'rest-eyes', 'stretch-break', 'story'] as const;
+export const studyBreakChoices = [
+  'step-away',
+  'rest-eyes',
+  'stretch-break',
+  'story',
+  'music',
+] as const;
 export type StudyBreakChoice = (typeof studyBreakChoices)[number];
 
 export const storyFits = (seconds: number, remainingMs: number) =>

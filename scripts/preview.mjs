@@ -112,7 +112,7 @@ try {
     animations: 'disabled',
   });
   await page.evaluate(async () => {
-    const { settings } = await window.screenwell.demo(true);
+    const { settings } = await window.screenwell.snapshot();
     await window.screenwell.settings({
       ...settings,
       enabled: { ...settings.enabled, break: false },

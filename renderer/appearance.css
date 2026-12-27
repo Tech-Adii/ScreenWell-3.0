@@ -85,7 +85,6 @@ button {
 .privacy-checks span,
 .trace-grid svg,
 .feedback-card > svg,
-.demo-card > svg,
 .distance-check > svg,
 .research-intro blockquote,
 .greeting-leaf,
@@ -428,10 +427,7 @@ button {
 }
 .camera-live-header,
 .distance-badge.close,
-.countdown-chip,
-.demo-banner,
-[data-theme='dark'] .demo-banner,
-.notification-demo {
+.countdown-chip {
   background: var(--warning-bg);
   color: var(--warning-ink);
   border-color: var(--line);
