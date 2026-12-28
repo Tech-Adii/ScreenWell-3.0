@@ -6,18 +6,18 @@
 
 ### **Rest your eyes. Reset your posture. Reclaim your focus.**
 
-*An offline desktop companion for study sessions, screen breaks, hydration, and posture awareness.*
+*A desktop companion for study, breaks and posture awareness. [Story discovery](docs/STORY_DISCOVERY.md) adds optional online audio and AI-assisted searches.*
 
 *Created for the **Applied Design Thinking Lab (CS238DL)** · Supporting **UN SDG 3: Good Health and Well-Being**.*
 
-[![Release](https://img.shields.io/badge/Release-v3.5.1-38bdf8?style=flat-square&logo=github)](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.5.1)
+[![Release](https://img.shields.io/badge/Release-v3.6.0-38bdf8?style=flat-square&logo=github)](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.6.0)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-blue?style=flat-square)](#-quick-start--installation)
-[![Privacy](https://img.shields.io/badge/Privacy-100%25%20Offline%20%7C%20Zero%20Telemetry-10b981?style=flat-square)](#-radical-privacy--offline-first-architecture)
+[![Privacy](https://img.shields.io/badge/Privacy-Offline%20by%20default-10b981?style=flat-square)](#-radical-privacy--offline-first-architecture)
 [![License](https://img.shields.io/badge/License-MIT-amber?style=flat-square)](LICENSE)
 [![Tests](https://img.shields.io/badge/Tests-Windows%20%7C%20Ubuntu-8b5cf6?style=flat-square)](VALIDATION.md)
 [![MediaPipe](https://img.shields.io/badge/AI-On--Device%20MediaPipe%20WASM-ff6f00?style=flat-square)](#-smart-on-device-vision-engine)
 
-[Windows download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.5.1) • [Linux download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.5.1) • [Mac download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.5.1) • [Key features](#-core-capabilities) • [Architecture](#-radical-privacy--offline-first-architecture) • [Quick start](#-quick-start--installation)
+[Windows download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.6.0) • [Linux download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.6.0) • [Mac download](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.6.0) • [Key features](#-core-capabilities) • [Architecture](#-radical-privacy--offline-first-architecture) • [Quick start](#-quick-start--installation)
 
 </div>
 
@@ -119,7 +119,7 @@ ScreenWell was designed with a zero-trust model toward third-party surveillance:
 
 ```mermaid
 flowchart TD
-    subgraph ClientPC ["Your Local Machine (100% Offline)"]
+    subgraph ClientPC ["Local study and camera features"]
         subgraph UI ["Sandboxed Renderer (React 19 + Vite)"]
             Dashboard["Dashboard & Focus Hero"]
             VisionUI["Live Camera Preview & Calibration"]
@@ -151,7 +151,7 @@ flowchart TD
     subgraph BlockedCloud ["Remote Internet (STRICTLY BLOCKED)"]
         NoServer["❌ No Backend Servers"]
         NoTelemetry["❌ Zero Telemetry / Analytics"]
-        NoCloudAI["❌ No Cloud AI / API Keys"]
+        NoCloudAI["Optional AI for story searches"]
         NoCDN["❌ No CDNs or External Fonts"]
     end
 
@@ -164,8 +164,8 @@ flowchart TD
 ```
 
 ### Security & Privacy Guarantees
-1. **Zero External Network Connections**: Content Security Policy (CSP) forbids external scripts, styles, fonts, and network endpoints. The application is served strictly via the local `screenwell://app` protocol.
-2. **Volatile Frame Processing**: Camera video feeds are transferred directly to worker memory, processed for landmark coordinates, and immediately dereferenced. **No frames, images, or audio are ever written to disk or transmitted.**
+1. **Local interface**: Content Security Policy (CSP) forbids external scripts, styles, fonts, and network endpoints. The application is served strictly via the local `screenwell://app` protocol.
+2. **Volatile Frame Processing**: Camera video feeds are transferred directly to worker memory, processed for landmark coordinates, and immediately dereferenced. **Camera frames stay in memory on the device.**
 3. **Opt-In Camera Permissions**: The camera is strictly **OFF** on initial startup and every subsequent launch. Camera use is decoupled from study sessions and can be revoked at any moment with a single click.
 4. **Built-in SQLite storage** keeps study history and preferences in the current user's app data folder. Open **Privacy & purpose → Where your data lives** to find the exact path.
 
@@ -197,24 +197,24 @@ ScreenWell/
 ## 🚀 Quick Start & Installation
 
 ### Windows x64
-1. Download and open `ScreenWell-3.5.1-Setup.exe`. [Download Windows Setup](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.5.1/ScreenWell-3.5.1-Setup.exe)
+1. Download and open `ScreenWell-3.6.0-Setup.exe`. [Download Windows Setup](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.6.0/ScreenWell-3.6.0-Setup.exe)
 2. Run the installer. It installs locally for your Windows user profile without requiring administrator privileges.
 3. Launch ScreenWell from your desktop shortcut or Start menu. If upgrading, quit the older copy from its tray menu before starting Setup.
 
-The setup is unsigned. Windows Smart App Control can block it on protected PCs. [Package checksum](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.5.1/SHA256SUMS.txt)
+The setup is unsigned. Windows Smart App Control can block it on protected PCs. [Package checksum](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.6.0/SHA256SUMS.txt)
 
 ### Linux x64 preview
 
-Pick the `.deb` for Ubuntu or Debian, or the AppImage for another compatible desktop. The Linux build targets 64-bit Intel and AMD processors. [Linux release](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.5.1)
+Pick the `.deb` for Ubuntu or Debian, or the AppImage for another compatible desktop. The Linux build targets 64-bit Intel and AMD processors. [Linux release](https://github.com/Tech-Adii/ScreenWell-3.0/releases/tag/v3.6.0)
 
-- **Ubuntu or Debian**. Download the `.deb`, open it in your desktop's software installer, and click **Install**. Open **ScreenWell** from the applications menu. [Download the .deb](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.5.1/ScreenWell-3.5.1-linux-amd64.deb)
+- **Ubuntu or Debian**. Download the `.deb`, open it in your desktop's software installer, and click **Install**. Open **ScreenWell** from the applications menu. [Download the .deb](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.6.0/ScreenWell-3.6.0-linux-amd64.deb)
 - **AppImage**. In the file's properties, allow it to run as a program, then open it. [Linux install guide](LINUX-README.md)
 
 Minimize ScreenWell to keep tracking and reminders running. On Linux, closing the window quits the app and saves your active study session for later. Tray and popup behavior varies by desktop.
 
 ### macOS preview (Apple Silicon and Intel)
 
-Open **Apple menu → About This Mac** to check your chip. Download and open the matching `.pkg`, then follow the Installer prompts. ScreenWell appears in **Applications**. [Apple Silicon installer](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.5.1/ScreenWell-3.5.1-mac-arm64.pkg) · [Intel installer](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.5.1/ScreenWell-3.5.1-mac-x64.pkg)
+Open **Apple menu → About This Mac** to check your chip. Download and open the matching `.pkg`, then follow the Installer prompts. ScreenWell appears in **Applications**. [Apple Silicon installer](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.6.0/ScreenWell-3.6.0-mac-arm64.pkg) · [Intel installer](https://github.com/Tech-Adii/ScreenWell-3.0/releases/download/v3.6.0/ScreenWell-3.6.0-mac-x64.pkg)
 
 Check the release notes for Apple notarization status. macOS security settings may block ad-hoc signed previews, including on managed devices. [Mac guide](MAC-README.md)
 ---
@@ -282,7 +282,7 @@ npm run dist:setup:signed
 
 ## 🔬 Validation & Reliability Record
 
-ScreenWell 3.5.1 passed 180 unit tests. See the [release workflow](https://github.com/Tech-Adii/ScreenWell-3.0/actions/workflows/release.yml) for installer checks.
+ScreenWell 3.6.0 includes automated checks for the timer, camera logic, storage and story discovery. See the [release workflow](https://github.com/Tech-Adii/ScreenWell-3.0/actions/workflows/release.yml) for installer checks.
 
 ### Earlier platform checks
 
@@ -302,7 +302,7 @@ Explore the complete engineering and research documentation:
 * 🩺 **[WELLNESS-GUIDANCE.md](WELLNESS-GUIDANCE.md)**: Clinical scope, American Academy of Ophthalmology (AAO) computer vision references, and Mayo Clinic desk stretch guidelines.
 * 🎭 **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)**: Complete step-by-step walkthrough script for mentors, reviewers, and evaluators.
 * **[LINUX-README.md](LINUX-README.md)** and **[MAC-README.md](MAC-README.md)** cover platform-specific setup and packaging.
-* 📜 **[CHANGELOG.md](CHANGELOG.md)**: Complete release history detailing features from v1.0.0 through v3.5.1.
+* 📜 **[CHANGELOG.md](CHANGELOG.md)**: Complete release history detailing features from v1.0.0 through v3.6.0.
 
 ---
 

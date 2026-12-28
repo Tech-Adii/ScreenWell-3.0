@@ -1,4 +1,4 @@
 import js from '@eslint/js';
 import ts from 'typescript-eslint';
 import globals from 'globals';
-export default ts.config({ ignores: ['dist/**', 'release/**', 'node_modules/**', 'assets/public/wasm/**', 'test-results/**', 'playwright-report/**'] }, js.configs.recommended, ...ts.configs.recommended, { languageOptions: { globals: { ...globals.browser, ...globals.node, ...globals.worker } }, rules: { '@typescript-eslint/no-explicit-any': 'error' } });
+export default ts.config({ ignores: ['tmp/**', 'ScreenWell-3.0-Hybrid-Stories-Complete/**', 'dist/**', 'release/**', 'node_modules/**', 'assets/public/wasm/**', 'test-results/**', 'playwright-report/**'] }, js.configs.recommended, ...ts.configs.recommended, { languageOptions: { globals: { ...globals.browser, ...globals.node, ...globals.worker } }, rules: { '@typescript-eslint/no-explicit-any': 'error' } });

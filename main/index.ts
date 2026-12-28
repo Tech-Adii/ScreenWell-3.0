@@ -12,10 +12,16 @@ import {
   nativeTheme,
   Notification,
   powerMonitor,
+  safeStorage,
 } from 'electron';
 import path from 'node:path';
 import { toneIds } from '../shared/tones';
 import { listSongs, musicFile } from './library';
+import { StoryCacheManager } from './story-cache';
+import { StoryDiscoveryEngine } from './story-engine';
+import { createStoryStreamProxy, registerStoryDiscoveryIpc } from './story-ipc';
+import { StorySecretsManager } from './story-secrets';
+import { net } from 'electron';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { Store } from '../data/store';
@@ -82,6 +88,8 @@ let win: BrowserWindow;
 let tray: Tray;
 let updateTaskbar: ReturnType<typeof createTaskbarCountdown> | undefined;
 let store: Store;
+let storyCache: StoryCacheManager;
+let storyEngine: StoryDiscoveryEngine;
 let cameraOn = false;
 let quitting = false;
 let blockedRequests = 0;
@@ -452,6 +460,19 @@ function updateLogin(enabled: boolean) {
 async function boot() {
   fs.mkdirSync(app.getPath('userData'), { recursive: true });
   store = new Store(path.join(app.getPath('userData'), 'screenwell.sqlite'));
+  storyCache = new StoryCacheManager(path.join(app.getPath('userData'), 'story-cache'), store.stories);
+  await storyCache.removeExpired();
+  const storySecrets = new StorySecretsManager({
+    filePath: path.join(app.getPath('userData'), 'story-secrets.bin'),
+    safeStorage,
+  });
+  storyEngine = new StoryDiscoveryEngine({
+    store: store.stories,
+    cache: storyCache,
+    secrets: storySecrets,
+    isOnline: () => net.isOnline(),
+  });
+  const streamStory = createStoryStreamProxy(storyEngine);
   const settings = store.settings();
   nativeTheme.themeSource = settings.theme;
   state = {
@@ -494,6 +515,8 @@ async function boot() {
     const url = new URL(request.url);
     if (url.hostname !== 'app') return new Response('Forbidden', { status: 403 });
     if (url.pathname.startsWith('/songs/')) return musicFile(request, testing);
+    if (url.pathname.startsWith('/story-cache/')) return storyCache.serveRequest(request);
+    if (url.pathname === '/story-stream') return streamStory(request);
     const target = path.resolve(
       root,
       '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname),
@@ -696,6 +719,7 @@ async function boot() {
     return emit();
   });
   handle('songs', (open) => listSongs(open === true, testing));
+  registerStoryDiscoveryIpc(handle, storyEngine, storyCache);
 
   handle('study-start', (input) => {
     if (hasStudy(state.study))
@@ -1257,6 +1281,8 @@ async function boot() {
     if (result.response === 1) {
       stopCamera();
       updateLogin(false);
+      storyEngine.clearCredentials();
+      await storyEngine.clearCache(true);
       store.clear();
       const s = store.settings();
       state.settings = s;

@@ -206,21 +206,20 @@ export default function Privacy({ data }: { data: Snapshot }) {
         <>
           <section className="privacy-hero">
             <ShieldCheck size={45} />
-            <h2>Just you. Just this device.</h2>
+            <h2>Study and camera data stay on this device</h2>
             <p>
-              ScreenWell has no account, analytics, telemetry, cloud API, or online content. Your
-              wellness space stays on your computer.
+              Online stories are optional. If enabled, search terms and playback requests go to external providers. Cloud AI can also receive search terms and story details.
             </p>
             <span className="offline-pill">
               <WifiOff size={15} />
-              Runtime internet access is blocked
+              Local story search by default
             </span>
           </section>
           <div className="privacy-facts">
             <section className="card">
               <WifiOff size={25} />
-              <strong>No outbound loads allowed</strong>
-              <p>A session request filter and Content Security Policy block remote resources.</p>
+              <strong>Optional online stories</strong>
+              <p>Manage online access, cloud AI, downloads and history in Stories. The app blocks direct web requests from the interface.</p>
               <small>{data.privacy.blockedRequests} request attempts blocked this session</small>
             </section>
             <section className="card">

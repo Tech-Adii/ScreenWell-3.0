@@ -8,6 +8,7 @@ import './session.css';
 import './workspace.css';
 import './polish.css';
 import './navigation.css';
+import './story.css';
 import { NotificationApp } from './Reminders';
 import { CoachApp } from './Coach';
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: boolean }> {

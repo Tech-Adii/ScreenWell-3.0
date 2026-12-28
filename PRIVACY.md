@@ -1,6 +1,7 @@
 # ScreenWell privacy
 
-ScreenWell is a local, offline application. There is no account, analytics, telemetry, cloud processing, remote font, CDN, advertisement, or auto-update request. Developer dependency/model downloads happen before packaging.
+Study sessions, camera analysis, reports and the bundled library run locally without an account. Online stories are off by default. Local mode never sends a search. Online audio and Smart Search use external providers when enabled. Cloud AI and YouTube require separate permission. See [Story discovery](docs/STORY_DISCOVERY.md) for details on queries, API keys, downloads and removal.
+
 
 ## Stored locally
 
@@ -34,7 +35,7 @@ Camera startup may retry a transient busy-device error once after 500 millisecon
 
 ## Enforcement and evidence
 
-The renderer is sandboxed with context isolation and no Node integration. A strict Content Security Policy allows only local content. An Electron session request handler rejects all remote URLs before dispatch, and developer switches disable Chromium background networking. A build scan rejects direct remote runtime loads. The automated Electron test attempts a remote request and expects rejection, exercises local operation under simulated offline conditions, and checks that no image/video artifacts were created in its test profile. These checks are application-level evidence, not a packet-capture certification of an entire Windows machine.
+The renderer is sandboxed with context isolation and no Node integration. A strict Content Security Policy allows only local content. An Electron session request handler rejects remote URLs from the renderer before dispatch, and developer switches disable Chromium background networking. The desktop process handles optional story requests separately. The automated Electron test attempts a remote request and expects rejection, exercises local operation under simulated offline conditions, and checks that no image/video artifacts were created in its test profile. These checks are application-level evidence, not a packet-capture certification of an entire Windows machine.
 
 The privacy screen reports blocked request attempts. It does not invent a network byte counter. “0 frames saved” describes the absence of a recording/storage path.
 

@@ -1,5 +1,12 @@
 # ScreenWell changelog
 
+## 3.6.0 — Story discovery
+
+- Search the offline library or opt into online audio and AI-assisted search.
+- Choose optional YouTube and cloud AI providers separately. Saving a key leaves permissions unchanged.
+- Resume listening, adjust playback, set a sleep timer and pin eligible stories for offline use.
+- Clean up unpinned cache entries after 30 days.
+
 ## 3.5.1 — Study timing
 
 - Select a block length from 10 to 90 minutes.

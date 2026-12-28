@@ -306,6 +306,7 @@ export type ReminderAction =
 export interface ScreenWellAPI {
   platform: 'darwin' | 'win32' | 'linux' | 'other';
   songs(open?: boolean): Promise<string[]>;
+  storyDiscovery: import('./story-discovery').StoryDiscoveryAPI;
 
   snapshot(): Promise<Snapshot>;
   checkNotifications(): Promise<Snapshot>;

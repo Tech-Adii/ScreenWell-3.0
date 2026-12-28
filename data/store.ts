@@ -4,8 +4,10 @@ import { EngineState, EventRecord, Settings, DailyPlan, Priority } from '../shar
 import { randomUUID } from 'node:crypto';
 import { updateDailyPlan, updateDeskChecklist } from './planner';
 import { readStudyPresets, updateStudyPresets } from '../engine/study-presets';
+import { StoryStore } from './story-store';
 export class Store {
   private db: DatabaseSync;
+  readonly stories: StoryStore;
   constructor(path: string) {
     this.db = new DatabaseSync(path);
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA secure_delete = ON;');
@@ -13,6 +15,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, type TEXT NOT NULL, at INTEGER NOT NULL, day TEXT NOT NULL, value REAL NOT NULL DEFAULT 1, detail TEXT NOT NULL DEFAULT '');
       CREATE INDEX IF NOT EXISTS events_at ON events(at);
       CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, text TEXT NOT NULL);`);
+    this.stories = new StoryStore(this.db);
   }
   get<T>(key: string): T | null {
     const row = this.db.prepare('SELECT value FROM state WHERE key = ?').get(key) as
@@ -100,7 +103,7 @@ export class Store {
   }
   clear() {
     this.db.exec(
-      'BEGIN IMMEDIATE; DELETE FROM state; DELETE FROM events; DELETE FROM feedback; COMMIT; PRAGMA wal_checkpoint(TRUNCATE); VACUUM;',
+      'BEGIN IMMEDIATE; DELETE FROM state; DELETE FROM events; DELETE FROM feedback; DELETE FROM story_cache; DELETE FROM story_history; COMMIT; PRAGMA wal_checkpoint(TRUNCATE); VACUUM;',
     );
   }
   close() {

@@ -536,7 +536,7 @@ export default function App() {
               </span>
             )}
             <span className="offline-pill">
-              <i /> Offline & private
+              <i /> Local study data
             </span>
             <button
               className="icon-button"
