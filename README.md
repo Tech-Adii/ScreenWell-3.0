@@ -35,7 +35,7 @@ Reminders can be snoozed, skipped, or paused. Your study history stays on your d
 
 ## Project team and purpose
 
-Arjun A, Balaji T, Adithya R Kulkarni, Chethan Swaroop Gowda G and Anjaneya K V developed ScreenWell for the Applied Design Thinking Lab (CS238DL), guided by Dr. Narasimha Swamy S. The project supports SDG 3, Good Health and Well-being.
+Adithya R Kulkarni and teammates developed ScreenWell for the Applied Design Thinking Lab (CS238DL). The project supports SDG 3, Good Health and Well-being.
 
 The project survey dataset contains about 360 entries. This is a count of records. The raw responses and account identifiers are excluded from the app and release.
 
